@@ -29,3 +29,66 @@ export const subjects = pgTable("subjects", {
   status: text("status").notNull().default("screening"),
   enrolledAt: timestamp("enrolled_at").defaultNow().notNull(),
 });
+
+// 4. Visits: each patient's check-up appointments
+export const visits = pgTable("visits", {
+  id: serial("id").primaryKey(),
+  subjectId: integer("subject_id").notNull().references(() => subjects.id),
+  visitDate: timestamp("visit_date").notNull(),
+  visitType: text("visit_type").notNull(),
+  status: text("status").notNull().default("scheduled"),
+});
+
+// 5. Adverse events: side effects reported by patients
+export const adverseEvents = pgTable("adverse_events", {
+  id: serial("id").primaryKey(),
+  subjectId: integer("subject_id").notNull().references(() => subjects.id),
+  description: text("description").notNull(),
+  severity: text("severity").notNull(),
+  reportedOn: timestamp("reported_on").defaultNow().notNull(),
+});
+
+// 6. Users: people who log in (admin, coordinator, viewer)
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  role: text("role").notNull(),
+  siteId: integer("site_id").references(() => sites.id),
+});
+
+// 7. Tickets: support requests from users
+export const tickets = pgTable("tickets", {
+  id: serial("id").primaryKey(),
+  raisedBy: integer("raised_by").notNull().references(() => users.id),
+  assignedTo: integer("assigned_to").references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  priority: text("priority").notNull().default("P3"),
+  status: text("status").notNull().default("open"),
+  slaDue: timestamp("sla_due"),
+  aiSuggestion: text("ai_suggestion"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// 8. Audit log: history of every change (who, what, when)
+export const auditLog = pgTable("audit_log", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  tableName: text("table_name").notNull(),
+  recordId: integer("record_id").notNull(),
+  action: text("action").notNull(),
+  oldValue: text("old_value"),
+  newValue: text("new_value"),
+  changedAt: timestamp("changed_at").defaultNow().notNull(),
+});
+
+// 9. Agent logs: every question the AI agents get and what they did
+export const agentLogs = pgTable("agent_logs", {
+  id: serial("id").primaryKey(),
+  agent: text("agent").notNull(),
+  userMessage: text("user_message").notNull(),
+  toolCalled: text("tool_called"),
+  result: text("result"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
