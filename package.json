@@ -10,7 +10,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
     "@neondatabase/serverless": "^1.2.2",
+    "ai": "^7.1.5",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.1",
     "pg": "^8.23.1",
