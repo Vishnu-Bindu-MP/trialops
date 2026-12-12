@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { pool } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 import AddPatientForm from "./AddPatientForm";
 
 const statusColors: Record<string, string> = {
@@ -9,6 +11,18 @@ const statusColors: Record<string, string> = {
 };
 
 async function PatientsContent() {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    return (
+      <p className="text-slate-700">
+        Please{" "}
+        <Link href="/login" className="text-blue-700 underline">log in</Link>{" "}
+        to view patients.
+      </p>
+    );
+  }
+
   const sites = await pool.query("SELECT id, hospital_name FROM sites ORDER BY hospital_name");
   const patients = await pool.query(`
     SELECT sub.id, sub.subject_code, sub.age, sub.gender, sub.status, s.hospital_name
@@ -19,7 +33,13 @@ async function PatientsContent() {
 
   return (
     <>
-      <AddPatientForm sites={sites.rows} />
+      {user.role === "viewer" ? (
+        <p className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded p-3 w-full max-w-4xl">
+          👁 You have <strong>view-only</strong> access.
+        </p>
+      ) : (
+        <AddPatientForm sites={sites.rows} />
+      )}
 
       <p className="text-slate-600">Total patients: {patients.rows.length}</p>
 
