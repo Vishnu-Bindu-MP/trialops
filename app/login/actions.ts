@@ -12,7 +12,7 @@ export async function loginAs(formData: FormData) {
     path: "/",
     secure: process.env.NODE_ENV === "production",
   });
-  redirect("/patients");
+  redirect("/dashboard");
 }
 
 export async function logout() {

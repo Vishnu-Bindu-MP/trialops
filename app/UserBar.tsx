@@ -8,6 +8,7 @@ export default async function UserBar() {
   return (
     <nav className="bg-blue-700 text-white px-6 py-3 flex items-center gap-6">
       <Link href="/" className="font-bold">TrialOps</Link>
+      <Link href="/dashboard">Dashboard</Link>
       <Link href="/sites">Sites</Link>
       <Link href="/patients">Patients</Link>
       {user?.role === "admin" && <Link href="/audit">Audit log</Link>}
