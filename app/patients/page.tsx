@@ -3,6 +3,7 @@ import Link from "next/link";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import AddPatientForm from "./AddPatientForm";
+import { updatePatientStatus } from "./actions";
 
 const statusColors: Record<string, string> = {
   enrolled: "bg-green-100 text-green-700",
@@ -23,8 +24,8 @@ async function PatientsContent() {
     );
   }
 
-  // Coordinators only see their own hospital
   const isCoordinator = user.role === "coordinator";
+  const canEdit = user.role !== "viewer";
 
   if (isCoordinator && !user.site_id) {
     return (
@@ -60,12 +61,12 @@ async function PatientsContent() {
         </p>
       )}
 
-      {user.role === "viewer" ? (
+      {canEdit ? (
+        <AddPatientForm sites={sites.rows} />
+      ) : (
         <p className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded p-3 w-full max-w-4xl">
           👁 You have <strong>view-only</strong> access.
         </p>
-      ) : (
-        <AddPatientForm sites={sites.rows} />
       )}
 
       <p className="text-slate-600">Total patients: {patients.rows.length}</p>
@@ -88,9 +89,25 @@ async function PatientsContent() {
               <td className="p-3">{p.age}</td>
               <td className="p-3">{p.gender}</td>
               <td className="p-3">
-                <span className={`px-2 py-1 rounded text-sm ${statusColors[p.status]}`}>
-                  {p.status}
-                </span>
+                {canEdit ? (
+                  <form key={p.status} action={updatePatientStatus} className="flex items-center gap-2">
+                    <input type="hidden" name="patientId" value={p.id} />
+                    <select
+                      name="status"
+                      defaultValue={p.status}
+                      className={`rounded px-2 py-1 text-sm ${statusColors[p.status]}`}
+                    >
+                      <option value="screening">screening</option>
+                      <option value="enrolled">enrolled</option>
+                      <option value="withdrawn">withdrawn</option>
+                    </select>
+                    <button className="text-sm text-blue-700 underline">Save</button>
+                  </form>
+                ) : (
+                  <span className={`px-2 py-1 rounded text-sm ${statusColors[p.status]}`}>
+                    {p.status}
+                  </span>
+                )}
               </td>
             </tr>
           ))}

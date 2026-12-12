@@ -7,6 +7,8 @@ import { logAudit } from "@/lib/audit";
 
 export type FormState = { error?: string; success?: string };
 
+const ALLOWED_STATUSES = ["screening", "enrolled", "withdrawn"];
+
 export async function addPatient(prev: FormState, formData: FormData): Promise<FormState> {
   const user = await getCurrentUser();
   if (!user) return { error: "Please log in first." };
@@ -34,7 +36,6 @@ export async function addPatient(prev: FormState, formData: FormData): Promise<F
   `);
   const code = "S-" + String(next.rows[0].next).padStart(3, "0");
 
-  // Save, and get the new row's id back
   const inserted = await pool.query(
     `INSERT INTO subjects (site_id, subject_code, age, gender, status)
      VALUES ($1, $2, $3, $4, 'screening')
@@ -42,7 +43,6 @@ export async function addPatient(prev: FormState, formData: FormData): Promise<F
     [siteId, code, age, gender]
   );
 
-  // Record it in the audit trail
   await logAudit({
     userId: user.id,
     tableName: "subjects",
@@ -53,4 +53,45 @@ export async function addPatient(prev: FormState, formData: FormData): Promise<F
 
   revalidatePath("/patients");
   return { success: `Patient ${code} added.` };
+}
+
+export async function updatePatientStatus(formData: FormData) {
+  // 1. Who is doing this?
+  const user = await getCurrentUser();
+  if (!user || user.role === "viewer") return;
+
+  // 2. What do they want to change?
+  const patientId = Number(formData.get("patientId"));
+  const newStatus = String(formData.get("status") ?? "");
+  if (!ALLOWED_STATUSES.includes(newStatus)) return;
+
+  // 3. Find the patient as it is now (the "old value")
+  const found = await pool.query(
+    "SELECT id, site_id, subject_code, status FROM subjects WHERE id = $1",
+    [patientId]
+  );
+  const patient = found.rows[0];
+  if (!patient) return;
+
+  // 4. Coordinators can only change their own hospital's patients
+  if (user.role === "coordinator" && patient.site_id !== user.site_id) return;
+
+  // 5. Nothing changed? Do nothing.
+  if (patient.status === newStatus) return;
+
+  // 6. Save the change
+  await pool.query("UPDATE subjects SET status = $1 WHERE id = $2", [newStatus, patientId]);
+
+  // 7. Record old → new in the audit trail
+  await logAudit({
+    userId: user.id,
+    tableName: "subjects",
+    recordId: patientId,
+    action: "update",
+    oldValue: `${patient.subject_code} status: ${patient.status}`,
+    newValue: `${patient.subject_code} status: ${newStatus}`,
+  });
+
+  revalidatePath("/patients");
+  revalidatePath("/sites");
 }
