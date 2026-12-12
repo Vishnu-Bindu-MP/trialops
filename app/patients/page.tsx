@@ -23,16 +23,43 @@ async function PatientsContent() {
     );
   }
 
-  const sites = await pool.query("SELECT id, hospital_name FROM sites ORDER BY hospital_name");
-  const patients = await pool.query(`
-    SELECT sub.id, sub.subject_code, sub.age, sub.gender, sub.status, s.hospital_name
-    FROM subjects sub
-    JOIN sites s ON s.id = sub.site_id
-    ORDER BY sub.subject_code DESC
-  `);
+  // Coordinators only see their own hospital
+  const isCoordinator = user.role === "coordinator";
+
+  if (isCoordinator && !user.site_id) {
+    return (
+      <p className="bg-red-50 border border-red-200 text-red-700 rounded p-3 w-full max-w-4xl">
+        ⚠️ Your account has no hospital assigned. Please contact an admin.
+      </p>
+    );
+  }
+
+  const siteFilter = isCoordinator ? user.site_id : null;
+
+  const sites = await pool.query(
+    `SELECT id, hospital_name FROM sites
+     WHERE ($1::int IS NULL OR id = $1)
+     ORDER BY hospital_name`,
+    [siteFilter]
+  );
+
+  const patients = await pool.query(
+    `SELECT sub.id, sub.subject_code, sub.age, sub.gender, sub.status, s.hospital_name
+     FROM subjects sub
+     JOIN sites s ON s.id = sub.site_id
+     WHERE ($1::int IS NULL OR sub.site_id = $1)
+     ORDER BY sub.subject_code DESC`,
+    [siteFilter]
+  );
 
   return (
     <>
+      {isCoordinator && (
+        <p className="bg-blue-50 border border-blue-200 text-blue-800 rounded p-3 w-full max-w-4xl">
+          🏥 Showing patients from <strong>{sites.rows[0]?.hospital_name}</strong> only.
+        </p>
+      )}
+
       {user.role === "viewer" ? (
         <p className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded p-3 w-full max-w-4xl">
           👁 You have <strong>view-only</strong> access.
