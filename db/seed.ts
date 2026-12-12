@@ -91,8 +91,8 @@ async function main() {
   console.log("👤 Adding users...");
   const [admin, ravi, meera, viewer] = await db.insert(users).values([
     { name: "Asha (Admin)", email: "admin@trialops.demo", role: "admin" },
-    { name: "Ravi Kumar", email: "ravi@trialops.demo", role: "coordinator", siteId: insertedSites[0].id },
-    { name: "Meera Nair", email: "meera@trialops.demo", role: "coordinator", siteId: insertedSites[4].id },
+    { name: "Ravi (Coordinator)", email: "ravi@trialops.demo", role: "coordinator", siteId: insertedSites[0].id },
+    { name: "Meera (Coordinator)", email: "meera@trialops.demo", role: "coordinator", siteId: insertedSites[4].id },
     { name: "Vikram (Viewer)", email: "viewer@trialops.demo", role: "viewer" },
   ]).returning();
 
