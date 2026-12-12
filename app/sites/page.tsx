@@ -32,7 +32,7 @@ async function SitesTable() {
         {result.rows.map((site) => {
           const enrolled = Number(site.enrolled);
           const percent = Math.round((enrolled / site.enrollment_target) * 100);
-          const behind = percent < 50;
+          const behind = percent < 40;
           return (
             <tr key={site.id} className="border-b">
               <td className="p-3 font-medium">{site.hospital_name}</td>
@@ -60,7 +60,7 @@ export default function SitesPage() {
   return (
     <main className="min-h-screen bg-slate-50 p-8 flex flex-col items-center gap-6">
       <h1 className="text-3xl font-bold text-blue-700">Trial Sites</h1>
-      <Suspense fallback={<p>Loading sites...</p>}>
+      <Suspense fallback={<p className="text-slate-600">Loading sites...</p>}>
         <SitesTable />
       </Suspense>
     </main>
