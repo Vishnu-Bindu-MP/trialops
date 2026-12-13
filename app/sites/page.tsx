@@ -91,7 +91,7 @@ async function SitesContent() {
 
 export default function SitesPage() {
   return (
-    <main className="flex w-full max-w-[1400px] flex-col gap-4 px-7 py-6">
+        <main className="flex w-full flex-col gap-4 px-7 py-6">
       <Suspense fallback={<p className="text-ink-2">Loading sites...</p>}>
         <SitesContent />
       </Suspense>
