@@ -9,6 +9,7 @@ import { runReadOnlySql } from "@/lib/readOnlySql";
 
 export type AnalyticsResult = { answer?: string; queries?: string[]; error?: string };
 
+// Agents use the smarter model
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
 
 const SYSTEM_PROMPT = `You are the TrialOps Analytics Agent. You answer questions about a
@@ -53,11 +54,12 @@ export async function askAnalytics(question: string): Promise<AnalyticsResult> {
   if (!q) return { error: "Please type a question." };
   if (q.length > 500) return { error: "Please keep questions under 500 characters." };
 
-  // 3. Protect the free AI quota
+  // 3. Protect the free AI quota: max 15 Analytics questions per day
   const usage = await pool.query(
-    `SELECT COUNT(*) AS count FROM agent_logs WHERE created_at > NOW() - INTERVAL '1 day'`
+    `SELECT COUNT(*) AS count FROM agent_logs
+     WHERE agent = 'analytics' AND created_at > NOW() - INTERVAL '1 day'`
   );
-  if (Number(usage.rows[0].count) >= 200) {
+  if (Number(usage.rows[0].count) >= 15) {
     return { error: "Daily AI limit reached. Please try again tomorrow." };
   }
 
@@ -67,6 +69,7 @@ export async function askAnalytics(question: string): Promise<AnalyticsResult> {
   try {
     const { text } = await generateText({
       model: google(MODEL),
+      maxRetries: 1,
       system: SYSTEM_PROMPT,
       prompt: q,
       tools: {

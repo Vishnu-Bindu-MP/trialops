@@ -3,7 +3,9 @@ import Link from "next/link";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import NewTicketForm from "./NewTicketForm";
+import SubmitButton from "./SubmitButton";
 import { updateTicket } from "./actions";
+import { diagnoseTicket, applyAiFix, dismissAiFix, type FixProposal } from "./aiActions";
 
 const priorityColors: Record<string, string> = {
   P1: "bg-red-600 text-white",
@@ -18,7 +20,6 @@ const statusLabels: Record<string, string> = {
   resolved: "Resolved",
 };
 
-// Works out what the SLA timer should say
 function slaBadge(slaDue: Date | null, status: string) {
   if (status === "resolved") return { text: "✅ Done", cls: "bg-green-100 text-green-700" };
   if (!slaDue) return { text: "No deadline", cls: "bg-slate-100 text-slate-600" };
@@ -34,6 +35,16 @@ function slaBadge(slaDue: Date | null, status: string) {
   return { text: `🟢 ${Math.round(hoursLeft)}h left`, cls: "bg-blue-100 text-blue-700" };
 }
 
+// Turn the saved JSON text back into an object (safely)
+function parseSuggestion(raw: string | null): FixProposal | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { diagnosis: raw, actionType: "none", fixSummary: "" };
+  }
+}
+
 async function TicketsContent() {
   const user = await getCurrentUser();
   if (!user) {
@@ -45,11 +56,10 @@ async function TicketsContent() {
   }
 
   const isAdmin = user.role === "admin";
-  // Admins see all tickets; everyone else sees only the tickets they raised
   const raisedByFilter = isAdmin ? null : user.id;
 
   const tickets = await pool.query(
-    `SELECT t.id, t.title, t.description, t.priority, t.status, t.sla_due,
+    `SELECT t.id, t.title, t.description, t.priority, t.status, t.sla_due, t.ai_suggestion,
             r.name AS raised_by_name, a.name AS assigned_to_name
      FROM tickets t
      JOIN users r ON r.id = t.raised_by
@@ -70,6 +80,9 @@ async function TicketsContent() {
       <div className="w-full max-w-5xl flex flex-col gap-4">
         {tickets.rows.map((t) => {
           const sla = slaBadge(t.sla_due, t.status);
+          const suggestion = parseSuggestion(t.ai_suggestion);
+          const isOpen = t.status !== "resolved";
+
           return (
             <div key={t.id} className="bg-white shadow rounded p-4 text-slate-800 flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -100,6 +113,54 @@ async function TicketsContent() {
                   <span className="ml-auto">Status: <strong>{statusLabels[t.status]}</strong></span>
                 )}
               </div>
+
+              {/* ── AI Support Agent (admins only) ── */}
+              {isAdmin && isOpen && !suggestion && (
+                <form action={diagnoseTicket}>
+                  <input type="hidden" name="ticketId" value={t.id} />
+                  <SubmitButton
+                    label="🤖 Diagnose with AI"
+                    pendingLabel="🔎 Investigating... (10–20 sec)"
+                    className="bg-purple-600 text-white px-3 py-1 rounded text-sm"
+                  />
+                </form>
+              )}
+
+              {isAdmin && isOpen && suggestion && (
+                <div className="border border-purple-200 bg-purple-50 rounded p-3 flex flex-col gap-2">
+                  <p className="font-semibold text-purple-800">🤖 AI diagnosis</p>
+                  <p>{suggestion.diagnosis}</p>
+                  <p>
+                    <strong>Suggested fix:</strong>{" "}
+                    {suggestion.actionType === "none"
+                      ? `No automatic fix. ${suggestion.fixSummary}`
+                      : suggestion.fixSummary}
+                  </p>
+                  <p className="text-xs text-purple-700">
+                    ⏸ Nothing has been changed. An admin must approve this fix.
+                  </p>
+                  <div className="flex gap-2">
+                    {suggestion.actionType !== "none" && (
+                      <form action={applyAiFix}>
+                        <input type="hidden" name="ticketId" value={t.id} />
+                        <SubmitButton
+                          label="✅ Approve & apply"
+                          pendingLabel="Applying..."
+                          className="bg-green-600 text-white px-3 py-1 rounded text-sm"
+                        />
+                      </form>
+                    )}
+                    <form action={dismissAiFix}>
+                      <input type="hidden" name="ticketId" value={t.id} />
+                      <SubmitButton
+                        label="✖ Dismiss"
+                        pendingLabel="..."
+                        className="bg-slate-200 text-slate-700 px-3 py-1 rounded text-sm"
+                      />
+                    </form>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
