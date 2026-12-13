@@ -1,7 +1,12 @@
 import { Suspense } from "react";
 import { pool } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { PageHeader, Pill, TONE, siteStatus } from "../ui";
 
-async function SitesTable() {
+async function SitesContent() {
+  const user = await getCurrentUser();
+
+  // Same query as before
   const result = await pool.query(`
     SELECT
       s.id,
@@ -17,51 +22,78 @@ async function SitesTable() {
     ORDER BY t.name, s.hospital_name
   `);
 
+  const sites = result.rows.map((site) => {
+    const enrolled = Number(site.enrolled);
+    const target = Number(site.enrollment_target);
+    const pct = Math.min(100, Math.round((enrolled / target) * 100));
+    return { ...site, enrolled, target, pct, status: siteStatus(pct) };
+  });
+
+  const totalEnrolled = sites.reduce((sum, s) => sum + s.enrolled, 0);
+  const totalTarget = sites.reduce((sum, s) => sum + s.target, 0);
+  const trialCount = new Set(sites.map((s) => s.trial_name)).size;
+
   return (
-    <table className="w-full max-w-4xl border-collapse bg-white shadow rounded text-slate-800">
-      <thead>
-        <tr className="bg-blue-700 text-white text-left">
-          <th className="p-3">Hospital</th>
-          <th className="p-3">City</th>
-          <th className="p-3">Trial</th>
-          <th className="p-3">Enrolled / Target</th>
-          <th className="p-3">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {result.rows.map((site) => {
-          const enrolled = Number(site.enrolled);
-          const percent = Math.round((enrolled / site.enrollment_target) * 100);
-          const behind = percent < 40;
-          return (
-            <tr key={site.id} className="border-b">
-              <td className="p-3 font-medium">{site.hospital_name}</td>
-              <td className="p-3">{site.city}</td>
-              <td className="p-3">{site.trial_name}</td>
-              <td className="p-3">
-                {enrolled} / {site.enrollment_target} ({percent}%)
-              </td>
-              <td className="p-3">
-                {behind ? (
-                  <span className="bg-red-100 text-red-700 px-2 py-1 rounded text-sm">Behind</span>
-                ) : (
-                  <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-sm">On track</span>
-                )}
-              </td>
+    <>
+      <PageHeader
+        title="Sites"
+        accent="Hospitals"
+        subtitle={`${sites.length} hospitals · ${trialCount} trials · ${totalEnrolled} of ${totalTarget} patients enrolled`}
+      />
+
+      <section className="overflow-x-auto rounded-md border border-line bg-card">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="bg-page text-left text-xs font-semibold uppercase tracking-wide text-ink-3">
+              <th className="px-5 py-3">Hospital</th>
+              <th className="px-5 py-3">Trial</th>
+              <th className="px-5 py-3">Enrollment</th>
+              <th className="px-5 py-3">Status</th>
             </tr>
-          );
-        })}
-      </tbody>
-    </table>
+          </thead>
+          <tbody>
+            {sites.map((s) => {
+              const isMine = user?.role === "coordinator" && user.site_id === s.id;
+              return (
+                <tr key={s.id} className={`border-t border-line ${isMine ? "bg-brand-soft/40" : ""}`}>
+                  <td className="px-5 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{s.hospital_name}</span>
+                      {isMine && <Pill tone="neutral">Your hospital</Pill>}
+                    </div>
+                    <span className="text-ink-3">{s.city}</span>
+                  </td>
+                  <td className="px-5 py-3 text-ink-2">{s.trial_name}</td>
+                  <td className="w-[38%] px-5 py-3">
+                    <div className="mb-1.5 tabular-nums">
+                      {s.enrolled} / {s.target} <span className="text-ink-3">({s.pct}%)</span>
+                    </div>
+                    <div className="h-2 rounded bg-neutral-soft">
+                      <div className={`h-2 rounded ${TONE[s.status.tone].bar}`} style={{ width: `${s.pct}%` }} />
+                    </div>
+                  </td>
+                  <td className="px-5 py-3">
+                    <Pill tone={s.status.tone}>{s.status.icon} {s.status.label}</Pill>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+
+      <p className="text-xs text-ink-3">
+        Rule: ✓ On track = 40% or more of target · ▲ Behind = 25–39% · ! Far behind = under 25%
+      </p>
+    </>
   );
 }
 
 export default function SitesPage() {
   return (
-    <main className="min-h-screen bg-slate-50 p-8 flex flex-col items-center gap-6">
-      <h1 className="text-3xl font-bold text-blue-700">Trial Sites</h1>
-      <Suspense fallback={<p className="text-slate-600">Loading sites...</p>}>
-        <SitesTable />
+    <main className="flex w-full max-w-[1400px] flex-col gap-4 px-7 py-6">
+      <Suspense fallback={<p className="text-ink-2">Loading sites...</p>}>
+        <SitesContent />
       </Suspense>
     </main>
   );
