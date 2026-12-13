@@ -2,15 +2,23 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { PageHeader, Pill, TONE, type Tone } from "../ui";
 
 const DAILY_LIMIT = 15;
 const AGENTS = ["assistant", "analytics", "support"];
 
-const agentInfo: Record<string, { label: string; color: string; model: string }> = {
-  assistant: { label: "AI Assistant", color: "bg-blue-100 text-blue-700", model: "Flash-Lite" },
-  analytics: { label: "Analytics Agent", color: "bg-green-100 text-green-700", model: "Flash" },
-  support: { label: "Support Agent", color: "bg-purple-100 text-purple-700", model: "Flash" },
+const agentInfo: Record<string, { label: string; model: string }> = {
+  assistant: { label: "AI Assistant", model: "Flash-Lite" },
+  analytics: { label: "Analytics Agent", model: "Flash" },
+  support: { label: "Support Agent", model: "Flash" },
 };
+
+// Colour = how close to the daily limit
+function usageTone(percent: number): Tone {
+  if (percent >= 80) return "critical";
+  if (percent >= 50) return "warn";
+  return "good";
+}
 
 // The Support Agent saves its result as JSON: turn it into readable text
 function readableResult(agent: string, result: string | null) {
@@ -26,16 +34,12 @@ function readableResult(agent: string, result: string | null) {
   return result;
 }
 
-async function AgentsContent({
-  searchParams,
-}: {
-  searchParams: Promise<{ agent?: string }>;
-}) {
+async function AgentsContent({ searchParams }: { searchParams: Promise<{ agent?: string }> }) {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") {
     return (
-      <p className="bg-red-50 border border-red-200 text-red-700 rounded p-3">
-        🔒 Only admins can view AI activity.
+      <p className="flex flex-wrap items-center gap-2 rounded-md border border-line border-l-4 border-l-neutral-bar bg-card px-4 py-3 text-sm text-ink-2">
+        <Pill tone="neutral">Locked</Pill> Only admins can view AI activity.
       </p>
     );
   }
@@ -44,6 +48,7 @@ async function AgentsContent({
   const { agent } = await searchParams;
   const filter = agent && AGENTS.includes(agent) ? agent : null;
 
+  // Same queries as before
   const [usageToday, totals, logs] = await Promise.all([
     pool.query(
       `SELECT agent, COUNT(*) AS count FROM agent_logs
@@ -61,110 +66,105 @@ async function AgentsContent({
     ),
   ]);
 
-  // Turn query results into simple lookups: { analytics: 6, support: 2, ... }
   const today: Record<string, number> = {};
   for (const r of usageToday.rows) today[r.agent] = Number(r.count);
   const allTime: Record<string, number> = {};
   for (const r of totals.rows) allTime[r.agent] = Number(r.count);
 
+  const tabs = [{ id: null as string | null, label: "All" }, ...AGENTS.map((a) => ({ id: a, label: agentInfo[a].label }))];
+
   return (
-    <div className="w-full max-w-5xl flex flex-col gap-6 text-slate-800">
+    <>
       {/* Usage cards */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <section aria-label="Usage in the last 24 hours" className="grid gap-3 md:grid-cols-3">
         {AGENTS.map((a) => {
           const used = today[a] ?? 0;
           const percent = Math.min(100, Math.round((used / DAILY_LIMIT) * 100));
-          const barColor = percent >= 80 ? "bg-red-500" : percent >= 50 ? "bg-orange-400" : "bg-green-500";
+          const tone = usageTone(percent);
           return (
-            <div key={a} className="bg-white rounded shadow p-4 flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className={`px-2 py-1 rounded text-sm font-medium ${agentInfo[a].color}`}>
-                  {agentInfo[a].label}
-                </span>
-                <span className="text-xs text-slate-500">{agentInfo[a].model}</span>
+            <div key={a} className={`flex flex-col gap-1.5 rounded-md border border-line border-l-4 ${TONE[tone].edge} bg-card px-4 py-3`}>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold">{agentInfo[a].label}</span>
+                <span className="ml-auto text-xs text-ink-3">{agentInfo[a].model}</span>
               </div>
-              <p className="text-sm text-slate-500">Used today</p>
-              <p className="text-2xl font-bold">
-                {used} <span className="text-base font-normal text-slate-500">/ {DAILY_LIMIT}</span>
-              </p>
-              <div className="w-full bg-slate-200 rounded h-2">
-                <div className={`${barColor} h-2 rounded`} style={{ width: `${percent}%` }} />
+              <span className="text-[13px] text-ink-2">Used in the last 24 hours</span>
+              <span className={`text-[26px] font-bold leading-tight tabular-nums ${percent >= 50 ? TONE[tone].text : "text-ink"}`}>
+                {used}<span className="text-sm font-medium text-ink-3"> / {DAILY_LIMIT}</span>
+              </span>
+              <div className="h-2 rounded bg-neutral-soft">
+                <div className={`h-2 rounded ${TONE[tone].bar}`} style={{ width: `${percent}%` }} />
               </div>
-              <p className="text-xs text-slate-500">All time: {allTime[a] ?? 0} requests</p>
+              <span className="text-xs text-ink-3">All time: {allTime[a] ?? 0} requests</span>
             </div>
           );
         })}
       </section>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2 text-sm">
-        <Link
-          href="/agents"
-          className={`px-3 py-1 rounded-full border ${!filter ? "bg-blue-700 text-white" : "bg-white"}`}
-        >
-          All
-        </Link>
-        {AGENTS.map((a) => (
-          <Link
-            key={a}
-            href={`/agents?agent=${a}`}
-            className={`px-3 py-1 rounded-full border ${filter === a ? "bg-blue-700 text-white" : "bg-white"}`}
-          >
-            {agentInfo[a].label}
-          </Link>
-        ))}
-      </div>
+      {/* Filter tabs */}
+      <nav aria-label="Filter by agent" className="flex flex-wrap gap-1.5">
+        {tabs.map((t) => {
+          const active = t.id === filter;
+          return (
+            <Link
+              key={t.label}
+              href={t.id ? `/agents?agent=${t.id}` : "/agents"}
+              className={`flex min-h-9 items-center rounded-md border px-3 text-sm ${
+                active ? "border-ink bg-ink font-semibold text-white" : "border-line bg-card text-ink-2 hover:text-ink"
+              }`}
+            >
+              {t.label}
+            </Link>
+          );
+        })}
+      </nav>
 
       {/* Activity list */}
       {logs.rows.length === 0 ? (
-        <p className="text-slate-500">No AI activity yet.</p>
+        <p className="rounded-md border border-line bg-card px-5 py-6 text-center text-sm text-ink-3">No AI activity yet.</p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3">
           {logs.rows.map((log) => (
-            <div key={log.id} className="bg-white rounded shadow p-4 flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className={`px-2 py-1 rounded font-medium ${agentInfo[log.agent]?.color ?? "bg-slate-100"}`}>
-                  {agentInfo[log.agent]?.label ?? log.agent}
-                </span>
-                <span className="text-slate-500 ml-auto">
-                  {new Date(log.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+            <article key={log.id} className="flex flex-col gap-2 rounded-md border border-line bg-card px-5 py-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <Pill tone="neutral">{agentInfo[log.agent]?.label ?? log.agent}</Pill>
+                <span className="ml-auto tabular-nums text-ink-3">
+                  {new Date(log.created_at).toLocaleString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
+                  })}
                 </span>
               </div>
 
-              <p>
-                <strong>Asked:</strong> {log.user_message}
-              </p>
-
-              <p className="whitespace-pre-wrap text-slate-700">
-                <strong>Result:</strong> {readableResult(log.agent, log.result)}
+              <p><span className="text-ink-3">Asked:</span> {log.user_message}</p>
+              <p className="whitespace-pre-wrap text-ink-2">
+                <span className="text-ink-3">Result:</span> {readableResult(log.agent, log.result)}
               </p>
 
               {log.tool_called && (
                 <details className="text-xs">
-                  <summary className="cursor-pointer text-blue-700">🔍 SQL the agent ran</summary>
-                  <pre className="mt-2 bg-slate-800 text-green-300 p-2 rounded overflow-x-auto whitespace-pre-wrap">
+                  <summary className="cursor-pointer font-semibold text-link">SQL the agent ran</summary>
+                  <pre className="mt-2 overflow-x-auto whitespace-pre-wrap rounded-md bg-ink p-3 font-mono text-[12px] leading-relaxed text-white/90">
                     {log.tool_called}
                   </pre>
                 </details>
               )}
-            </div>
+            </article>
           ))}
-        </div>
+        </section>
       )}
-    </div>
+    </>
   );
 }
 
-export default function AgentsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ agent?: string }>;
-}) {
+export default function AgentsPage({ searchParams }: { searchParams: Promise<{ agent?: string }> }) {
   return (
-    <main className="min-h-screen bg-slate-50 p-8 flex flex-col items-center gap-6">
-      <h1 className="text-3xl font-bold text-blue-700">AI Activity</h1>
-      <p className="text-slate-600">Everything the AI agents did: questions, SQL, answers and daily usage.</p>
-      <Suspense fallback={<p className="text-slate-600">Loading activity...</p>}>
+    <main className="flex w-full flex-col gap-4 px-7 py-6">
+      <PageHeader
+        title="AI Activity"
+        accent="Observability"
+        subtitle="Everything the AI agents did: questions, SQL, answers and daily usage"
+      />
+      <Suspense fallback={<p className="text-ink-2">Loading activity...</p>}>
         <AgentsContent searchParams={searchParams} />
       </Suspense>
     </main>
