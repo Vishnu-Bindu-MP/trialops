@@ -95,11 +95,13 @@ async function TicketsContent() {
             const pr = PRIORITY[t.priority] ?? PRIORITY.P3;
             const suggestion = parseSuggestion(t.ai_suggestion);
             const isOpen = t.status !== "resolved";
+            // Left edge: done = green, overdue = red, otherwise the priority colour
+            const edgeTone: Tone = !isOpen ? "good" : sla.tone === "critical" ? "critical" : pr.tone;
 
             return (
               <article
                 key={t.id}
-                className={`flex flex-col gap-2 rounded-md border border-line border-l-4 ${TONE[isOpen ? pr.tone : "good"].edge} bg-card px-5 py-4 ${
+                className={`flex flex-col gap-2 rounded-md border border-line border-l-4 ${TONE[edgeTone].edge} bg-card px-5 py-4 ${
                   isOpen ? "" : "opacity-70"
                 }`}
               >
