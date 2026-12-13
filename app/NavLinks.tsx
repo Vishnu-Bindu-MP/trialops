@@ -36,7 +36,7 @@ export default function NavLinks({ groups }: { groups: NavGroup[] }) {
                 </svg>
                 <span className="flex-1">{item.label}</span>
                 {item.badge ? (
-                  <span className="rounded-full bg-critical-bar px-1.5 text-[11px] font-bold text-white">
+                  <span className="rounded-full bg-ink px-1.5 text-[11px] font-bold text-white">
                     {item.badge}
                   </span>
                 ) : null}

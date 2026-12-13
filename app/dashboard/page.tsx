@@ -344,7 +344,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
 
 export default function DashboardPage({ searchParams }: { searchParams: Promise<{ trial?: string }> }) {
   return (
-    <main className="flex flex-col gap-4 px-7 py-6">
+    <main className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-7 py-6">
       <Suspense fallback={<p className="text-ink-2">Loading dashboard...</p>}>
         <DashboardContent searchParams={searchParams} />
       </Suspense>
