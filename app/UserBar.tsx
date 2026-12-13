@@ -15,6 +15,7 @@ export default async function UserBar() {
       <Link href="/assistant">AI Assistant</Link>
       <Link href="/analytics">Analytics Agent</Link>
       {user?.role === "admin" && <Link href="/audit">Audit log</Link>}
+      {user?.role === "admin" && <Link href="/agents">AI Activity</Link>}
       <div className="ml-auto flex items-center gap-4">
         {user ? (
           <>
