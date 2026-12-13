@@ -172,20 +172,28 @@ export async function applyAiFix(formData: FormData) {
     return;
   }
 
+  // BUG FIX (found in UAT): if the data is already correct, don't write a
+  // pointless "25 → 25" change. Just close the ticket and say so.
+  let alreadyFixed = false;
+
   if (s.actionType === "assign_site") {
     const target = (await pool.query("SELECT id, name, role, site_id FROM users WHERE id = $1", [s.userId])).rows[0];
     const site = (await pool.query("SELECT id, hospital_name FROM sites WHERE id = $1", [s.siteId])).rows[0];
     if (!target || !site || target.role !== "coordinator") return;
 
-    await pool.query("UPDATE users SET site_id = $1 WHERE id = $2", [site.id, target.id]);
-    await logAudit({
-      userId: admin.id,
-      tableName: "users",
-      recordId: target.id,
-      action: "update",
-      oldValue: `${target.name} site: ${target.site_id ?? "none"}`,
-      newValue: `${target.name} site: ${site.id} (${site.hospital_name}) [AI fix approved]`,
-    });
+    if (target.site_id === site.id) {
+      alreadyFixed = true;
+    } else {
+      await pool.query("UPDATE users SET site_id = $1 WHERE id = $2", [site.id, target.id]);
+      await logAudit({
+        userId: admin.id,
+        tableName: "users",
+        recordId: target.id,
+        action: "update",
+        oldValue: `${target.name} site: ${target.site_id ?? "none"}`,
+        newValue: `${target.name} site: ${site.id} (${site.hospital_name}) [AI fix approved]`,
+      });
+    }
   } else if (s.actionType === "update_subject_age") {
     const subject = (
       await pool.query("SELECT id, subject_code, age FROM subjects WHERE subject_code = $1", [s.subjectCode])
@@ -193,15 +201,19 @@ export async function applyAiFix(formData: FormData) {
     const newAge = Number(s.newAge);
     if (!subject || !Number.isInteger(newAge) || newAge < 18 || newAge > 80) return;
 
-    await pool.query("UPDATE subjects SET age = $1 WHERE id = $2", [newAge, subject.id]);
-    await logAudit({
-      userId: admin.id,
-      tableName: "subjects",
-      recordId: subject.id,
-      action: "update",
-      oldValue: `${subject.subject_code} age: ${subject.age}`,
-      newValue: `${subject.subject_code} age: ${newAge} [AI fix approved]`,
-    });
+    if (subject.age === newAge) {
+      alreadyFixed = true;
+    } else {
+      await pool.query("UPDATE subjects SET age = $1 WHERE id = $2", [newAge, subject.id]);
+      await logAudit({
+        userId: admin.id,
+        tableName: "subjects",
+        recordId: subject.id,
+        action: "update",
+        oldValue: `${subject.subject_code} age: ${subject.age}`,
+        newValue: `${subject.subject_code} age: ${newAge} [AI fix approved]`,
+      });
+    }
   } else {
     return; // "none" → nothing to apply
   }
@@ -217,11 +229,14 @@ export async function applyAiFix(formData: FormData) {
     recordId: ticketId,
     action: "update",
     oldValue: `Ticket #${ticketId} status: ${ticket.status}`,
-    newValue: `Ticket #${ticketId} status: resolved (AI fix approved)`,
+    newValue: alreadyFixed
+      ? `Ticket #${ticketId} status: resolved (fix was already in place, no data changed)`
+      : `Ticket #${ticketId} status: resolved (AI fix approved)`,
   });
 
   revalidatePath("/tickets");
   revalidatePath("/patients");
+  revalidatePath("/sites");
   revalidatePath("/dashboard");
 }
 

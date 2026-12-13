@@ -74,9 +74,17 @@ export async function updateTicket(formData: FormData) {
 
   if (ticket.status === newStatus && ticket.assigned_to === assignedTo) return;
 
+  // BUG FIX (found in UAT): reopening a resolved ticket must clear the old
+  // AI suggestion, so an outdated fix can't be approved a second time.
+  const reopening = ticket.status === "resolved" && newStatus !== "resolved";
+
   await pool.query(
-    "UPDATE tickets SET status = $1, assigned_to = $2 WHERE id = $3",
-    [newStatus, assignedTo, ticketId]
+    `UPDATE tickets
+     SET status = $1,
+         assigned_to = $2,
+         ai_suggestion = CASE WHEN $4::boolean THEN NULL ELSE ai_suggestion END
+     WHERE id = $3`,
+    [newStatus, assignedTo, ticketId, reopening]
   );
 
   await logAudit({
@@ -85,7 +93,7 @@ export async function updateTicket(formData: FormData) {
     recordId: ticketId,
     action: "update",
     oldValue: `Ticket #${ticketId} status: ${ticket.status}`,
-    newValue: `Ticket #${ticketId} status: ${newStatus}`,
+    newValue: `Ticket #${ticketId} status: ${newStatus}${reopening ? " (reopened, old AI suggestion cleared)" : ""}`,
   });
 
   revalidatePath("/tickets");
