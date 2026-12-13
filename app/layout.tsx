@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import { Playfair_Display, Public_Sans } from "next/font/google";
 import { Suspense } from "react";
+import "./globals.css";
 import UserBar from "./UserBar";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Body font: clean and easy to read
+const publicSans = Public_Sans({
   subsets: ["latin"],
+  variable: "--font-public-sans",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Heading font: the serif you liked ("Dashboard · Clinical Trials")
+const playfair = Playfair_Display({
   subsets: ["latin"],
+  weight: ["600"],
+  style: ["normal", "italic"],
+  variable: "--font-playfair",
 });
 
 export const metadata: Metadata = {
@@ -19,13 +23,12 @@ export const metadata: Metadata = {
   description: "Clinical Trial Management System with AI Agents",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
+    <html lang="en">
+      <body className={`${publicSans.variable} ${playfair.variable} antialiased`}>
         <Suspense fallback={null}>
           <UserBar />
         </Suspense>
