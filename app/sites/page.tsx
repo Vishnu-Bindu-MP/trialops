@@ -1,7 +1,19 @@
 import { Suspense } from "react";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { PageHeader, Pill, TONE, siteStatus } from "../ui";
+import { PageHeader, Pill, TONE, siteStatus, type Tone } from "../ui";
+
+// What one row on this page contains (so TypeScript knows every field's type)
+type SiteRow = {
+  id: number;
+  hospital_name: string;
+  city: string;
+  trial_name: string;
+  enrolled: number;
+  target: number;
+  pct: number;
+  status: { tone: Tone; icon: string; label: string };
+};
 
 async function SitesContent() {
   const user = await getCurrentUser();
@@ -22,11 +34,21 @@ async function SitesContent() {
     ORDER BY t.name, s.hospital_name
   `);
 
-  const sites = result.rows.map((site) => {
-    const enrolled = Number(site.enrolled);
-    const target = Number(site.enrollment_target);
+  // Build each site field by field, with clear types
+  const sites: SiteRow[] = result.rows.map((row) => {
+    const enrolled = Number(row.enrolled);
+    const target = Number(row.enrollment_target);
     const pct = Math.min(100, Math.round((enrolled / target) * 100));
-    return { ...site, enrolled, target, pct, status: siteStatus(pct) };
+    return {
+      id: Number(row.id),
+      hospital_name: String(row.hospital_name),
+      city: String(row.city),
+      trial_name: String(row.trial_name),
+      enrolled,
+      target,
+      pct,
+      status: siteStatus(pct),
+    };
   });
 
   const totalEnrolled = sites.reduce((sum, s) => sum + s.enrolled, 0);
@@ -91,7 +113,7 @@ async function SitesContent() {
 
 export default function SitesPage() {
   return (
-        <main className="flex w-full flex-col gap-4 px-7 py-6">
+    <main className="flex w-full flex-col gap-4 px-7 py-6">
       <Suspense fallback={<p className="text-ink-2">Loading sites...</p>}>
         <SitesContent />
       </Suspense>
