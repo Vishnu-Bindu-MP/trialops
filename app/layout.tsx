@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display, Public_Sans } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
-import UserBar from "./UserBar";
+import Sidebar from "./Sidebar";
 
 // Body font: clean and easy to read
 const publicSans = Public_Sans({
@@ -29,10 +29,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${publicSans.variable} ${playfair.variable} antialiased`}>
-        <Suspense fallback={null}>
-          <UserBar />
-        </Suspense>
-        {children}
+        <div className="flex min-h-screen">
+          <Suspense fallback={null}>
+            <Sidebar />
+          </Suspense>
+          <div className="min-w-0 flex-1">{children}</div>
+        </div>
       </body>
     </html>
   );
