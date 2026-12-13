@@ -169,6 +169,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
     return { id: s.id, name: s.hospital_name, city: s.city, target: Number(s.enrollment_target), enrolled, pct, status };
   });
   const totalTarget = sites.reduce((sum, s) => sum + s.target, 0);
+  const overallPct = totalTarget ? Math.round((Number(counts.enrolled) / totalTarget) * 100) : 0;
 
   // ---------- "Needs attention" rules (no AI, just if-statements) ----------
   const alerts: Alert[] = [];
@@ -279,7 +280,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
         )}
       </section>
 
-      {/* Number cards */}
+      {/* Number cards: always 8, so the grid is full for every role */}
       <section aria-label="Key figures" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Total patients" value={Number(counts.total)} tone="neutral" />
         <StatCard label="Enrolled" value={Number(counts.enrolled)} suffix={` / ${totalTarget}`} tone="good" />
@@ -288,8 +289,10 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
         <StatCard label="Serious side effects" value={seriousCodes.length} tone={seriousCodes.length ? "critical" : "good"} colourValue />
         <StatCard label="Missed visits" value={missed} tone={missed ? "warn" : "good"} colourValue />
         <StatCard label="Open tickets" value={tickets.length} tone={tickets.length ? "warn" : "good"} colourValue />
-        {aiToday && (
+        {aiToday ? (
           <StatCard label="AI requests today" value={Number(aiToday.rows[0].count)} suffix=" / 45" tone="neutral" />
+        ) : (
+          <StatCard label="Overall progress" value={overallPct} suffix="% of target" tone={overallPct >= 40 ? "good" : "warn"} />
         )}
       </section>
 
@@ -344,7 +347,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
 
 export default function DashboardPage({ searchParams }: { searchParams: Promise<{ trial?: string }> }) {
   return (
-    <main className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-7 py-6">
+    <main className="flex w-full max-w-[1400px] flex-col gap-4 px-7 py-6">
       <Suspense fallback={<p className="text-ink-2">Loading dashboard...</p>}>
         <DashboardContent searchParams={searchParams} />
       </Suspense>
