@@ -8,6 +8,7 @@ const ICONS = {
   dashboard: "M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z",
   sites: "M3 21h18M5 21V7l7-4 7 4v14M9 10h1M14 10h1M9 14h1M14 14h1",
   patients: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+  sideEffects: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",
   tickets: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4zM13 5v14",
   assistant: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
   analytics: "M3 3v18h18M7 15l4-4 3 3 5-6",
@@ -19,7 +20,7 @@ export default async function Sidebar() {
   const user = await getCurrentUser();
   if (!user) return null; // not logged in (login page): no sidebar
 
-  // Red badge on Tickets: admin sees all unresolved, others only their own
+  // Badge on Tickets: admin sees all unresolved, others only their own
   const ticketResult =
     user.role === "admin"
       ? await pool.query(`SELECT COUNT(*)::int AS n FROM tickets WHERE status <> 'resolved'`)
@@ -37,6 +38,7 @@ export default async function Sidebar() {
         { href: "/dashboard", label: "Dashboard", icon: ICONS.dashboard },
         { href: "/sites", label: "Sites", icon: ICONS.sites },
         { href: "/patients", label: "Patients", icon: ICONS.patients },
+        { href: "/side-effects", label: "Side effects", icon: ICONS.sideEffects },
         { href: "/tickets", label: "Tickets", icon: ICONS.tickets, badge: openTickets },
       ],
     },

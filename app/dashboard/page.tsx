@@ -144,7 +144,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
          JOIN subjects sub ON sub.id = ae.subject_id
          JOIN sites s ON s.id = sub.site_id
          WHERE ($1::int IS NULL OR sub.site_id = $1) AND ($2::int IS NULL OR s.trial_id = $2)
-         ORDER BY ae.reported_on DESC
+         ORDER BY ae.reported_on DESC, ae.id DESC
          LIMIT 5`,
         params
       ),
@@ -178,7 +178,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
       tone: "critical", tag: "! ACT NOW",
       title: plural(seriousCodes.length, "serious side effect"),
       detail: `${seriousCodes.slice(0, 3).join(", ")} need${seriousCodes.length === 1 ? "s" : ""} a safety review`,
-      cta: "Review patients →", href: "/patients",
+      cta: "Review side effects →", href: "/side-effects?severity=serious",
     });
   }
   const worst = [...sites].sort((a, b) => a.pct - b.pct)[0];
@@ -208,7 +208,7 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
       tone: "warn", tag: "▲ WATCH",
       title: plural(missed, "missed visit"),
       detail: "Check-ups to reschedule",
-      cta: "Open patients →", href: "/patients",
+      cta: "Open patients →", href: "/patients?filter=missed",
     });
   }
   const shownAlerts = alerts.slice(0, 3);
@@ -322,7 +322,10 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
         </section>
 
         <section aria-labelledby="ae" className="flex flex-col rounded-md border border-line bg-card px-5 py-4 lg:col-span-2">
-          <h2 id="ae" className="pb-1.5 font-serif text-xl font-semibold">Latest side effects</h2>
+          <div className="flex items-baseline gap-2.5 pb-1.5">
+            <h2 id="ae" className="font-serif text-xl font-semibold">Latest side effects</h2>
+            <Link href="/side-effects" className="ml-auto text-[13px] font-semibold text-link hover:underline">View all →</Link>
+          </div>
           {recentEvents.rows.length === 0 ? (
             <p className="text-sm text-ink-3">No side effects reported.</p>
           ) : (
