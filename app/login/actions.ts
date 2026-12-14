@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { pool } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
-import { SESSION_COOKIE, createSessionValue } from "@/lib/session";
+import { SESSION_COOKIE, setSessionCookie } from "@/lib/session";
 
 export type LoginState = { error?: string };
 
@@ -30,7 +30,7 @@ export async function login(prev: LoginState, formData: FormData): Promise<Login
   if (email.length > 200 || password.length > 200) return { error: GENERIC_ERROR };
 
   const found = await pool.query(
-    `SELECT id, password_hash, failed_logins, locked_until
+    `SELECT id, password_hash, failed_logins, locked_until, active, must_change_password, session_version
      FROM users WHERE LOWER(email) = $1`,
     [email]
   );
@@ -80,21 +80,18 @@ export async function login(prev: LoginState, formData: FormData): Promise<Login
     return { error: GENERIC_ERROR };
   }
 
-  // Success: reset the counter and give a signed, expiring session cookie
+  // Correct password, but the account was deactivated by an admin.
+  // (Checked only AFTER the password, so strangers learn nothing.)
+  if (!user.active) {
+    return { error: "This account has been deactivated. Please contact an admin." };
+  }
+
+  // Success: reset the counter and give a signed session cookie with the current version
   await pool.query("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1", [user.id]);
+  await setSessionCookie(user.id, Number(user.session_version));
 
-  const session = createSessionValue(user.id);
-  const cookieStore = await cookies();
-  cookieStore.delete("userId"); // remove the old, unsafe cookie if it's still there
-  cookieStore.set(SESSION_COOKIE, session.value, {
-    httpOnly: true, // page scripts can't read it
-    sameSite: "lax", // not sent on requests started by other websites
-    secure: process.env.NODE_ENV === "production", // HTTPS only on the live site
-    path: "/",
-    expires: session.expires, // 8 hours
-  });
-
-  redirect("/dashboard");
+  // Temporary password? Choose your own first.
+  redirect(user.must_change_password ? "/change-password" : "/dashboard");
 }
 
 export async function logout() {

@@ -130,7 +130,9 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
       ticketSql,
       pool.query(
         `SELECT s.id, s.hospital_name, s.city, s.enrollment_target,
-                COUNT(sub.id) FILTER (WHERE sub.status = 'enrolled') AS enrolled
+                COUNT(sub.id) FILTER (WHERE sub.status = 'enrolled') AS enrolled,
+                (SELECT COUNT(*) FROM users u
+                  WHERE u.site_id = s.id AND u.role = 'coordinator' AND u.active)::int AS coordinators
          FROM sites s
          LEFT JOIN subjects sub ON sub.site_id = s.id
          WHERE ($1::int IS NULL OR s.id = $1) AND ($2::int IS NULL OR s.trial_id = $2)
@@ -166,10 +168,14 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
       pct >= 40 ? { tone: "good", icon: "✓", label: "On track" }
       : pct >= 25 ? { tone: "warn", icon: "▲", label: "Behind" }
       : { tone: "critical", icon: "!", label: "Far behind" };
-    return { id: s.id, name: s.hospital_name, city: s.city, target: Number(s.enrollment_target), enrolled, pct, status };
+    return {
+      id: s.id, name: s.hospital_name, city: s.city, target: Number(s.enrollment_target),
+      enrolled, pct, status, coordinators: Number(s.coordinators),
+    };
   });
   const totalTarget = sites.reduce((sum, s) => sum + s.target, 0);
   const overallPct = totalTarget ? Math.round((Number(counts.enrolled) / totalTarget) * 100) : 0;
+  const unstaffed = sites.filter((s) => s.coordinators === 0);
 
   // ---------- "Needs attention" rules (no AI, just if-statements) ----------
   const alerts: Alert[] = [];
@@ -188,6 +194,16 @@ async function DashboardContent({ searchParams }: { searchParams: Promise<{ tria
       title: `${worst.name} far behind`,
       detail: `${worst.enrolled} of ${worst.target} patients enrolled (${worst.pct}%)`,
       cta: "Open sites →", href: "/sites",
+    });
+  }
+  // A hospital with nobody to look after its patients (admins and viewers only)
+  if (user.role !== "coordinator" && unstaffed.length > 0) {
+    alerts.push({
+      tone: "warn", tag: "▲ STAFFING",
+      title: `${plural(unstaffed.length, "hospital")} without a coordinator`,
+      detail: unstaffed.map((s) => s.name).join(", "),
+      cta: user.role === "admin" ? "Manage users →" : "Open sites →",
+      href: user.role === "admin" ? "/users" : "/sites",
     });
   }
   if (tickets.length > 0) {

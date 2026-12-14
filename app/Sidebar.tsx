@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { logout } from "./login/actions";
@@ -14,57 +15,65 @@ const ICONS = {
   analytics: "M3 3v18h18M7 15l4-4 3 3 5-6",
   audit: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5",
   activity: "M22 12h-4l-3 9L9 3l-3 9H2",
+  users: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
 };
 
 export default async function Sidebar() {
-  const user = await getCurrentUser();
+  // allowPasswordChange: the sidebar must not redirect (it's on every page)
+  const user = await getCurrentUser({ allowPasswordChange: true });
   if (!user) return null; // not logged in (login page): no sidebar
-
-  // Badge on Tickets: admin sees all unresolved, others only their own
-  const ticketResult =
-    user.role === "admin"
-      ? await pool.query(`SELECT COUNT(*)::int AS n FROM tickets WHERE status <> 'resolved'`)
-      : await pool.query(
-          `SELECT COUNT(*)::int AS n FROM tickets WHERE status <> 'resolved' AND raised_by = $1`,
-          [user.id]
-        );
-  const openTickets: number = ticketResult.rows[0].n;
-
-  // Menu changes by role (same rules as the pages themselves)
-  const groups: NavGroup[] = [
-    {
-      title: "TRIAL",
-      items: [
-        { href: "/dashboard", label: "Dashboard", icon: ICONS.dashboard },
-        { href: "/sites", label: "Sites", icon: ICONS.sites },
-        { href: "/patients", label: "Patients", icon: ICONS.patients },
-        { href: "/side-effects", label: "Side effects", icon: ICONS.sideEffects },
-        { href: "/tickets", label: "Tickets", icon: ICONS.tickets, badge: openTickets },
-      ],
-    },
-    {
-      title: "AI AGENTS",
-      items: [
-        { href: "/assistant", label: "AI Assistant", icon: ICONS.assistant },
-        // Coordinators can't use Analytics (it sees all hospitals)
-        ...(user.role !== "coordinator"
-          ? [{ href: "/analytics", label: "Analytics Agent", icon: ICONS.analytics }]
-          : []),
-      ],
-    },
-  ];
-  if (user.role === "admin") {
-    groups.push({
-      title: "ADMIN",
-      items: [
-        { href: "/audit", label: "Audit log", icon: ICONS.audit },
-        { href: "/agents", label: "AI Activity", icon: ICONS.activity },
-      ],
-    });
-  }
 
   const firstName = user.name.split(" (")[0]; // "Asha (Admin)" -> "Asha"
   const roleLabel = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+
+  // Users with a temporary password get no menu until they choose their own
+  let groups: NavGroup[] = [];
+
+  if (!user.must_change_password) {
+    // Badge on Tickets: admin sees all unresolved, others only their own
+    const ticketResult =
+      user.role === "admin"
+        ? await pool.query(`SELECT COUNT(*)::int AS n FROM tickets WHERE status <> 'resolved'`)
+        : await pool.query(
+            `SELECT COUNT(*)::int AS n FROM tickets WHERE status <> 'resolved' AND raised_by = $1`,
+            [user.id]
+          );
+    const openTickets: number = ticketResult.rows[0].n;
+
+    // Menu changes by role (same rules as the pages themselves)
+    groups = [
+      {
+        title: "TRIAL",
+        items: [
+          { href: "/dashboard", label: "Dashboard", icon: ICONS.dashboard },
+          { href: "/sites", label: "Sites", icon: ICONS.sites },
+          { href: "/patients", label: "Patients", icon: ICONS.patients },
+          { href: "/side-effects", label: "Side effects", icon: ICONS.sideEffects },
+          { href: "/tickets", label: "Tickets", icon: ICONS.tickets, badge: openTickets },
+        ],
+      },
+      {
+        title: "AI AGENTS",
+        items: [
+          { href: "/assistant", label: "AI Assistant", icon: ICONS.assistant },
+          // Coordinators can't use Analytics (it sees all hospitals)
+          ...(user.role !== "coordinator"
+            ? [{ href: "/analytics", label: "Analytics Agent", icon: ICONS.analytics }]
+            : []),
+        ],
+      },
+    ];
+    if (user.role === "admin") {
+      groups.push({
+        title: "ADMIN",
+        items: [
+          { href: "/users", label: "Users", icon: ICONS.users },
+          { href: "/audit", label: "Audit log", icon: ICONS.audit },
+          { href: "/agents", label: "AI Activity", icon: ICONS.activity },
+        ],
+      });
+    }
+  }
 
   return (
     <nav
@@ -85,22 +94,31 @@ export default async function Sidebar() {
         </span>
       </div>
 
-      <NavLinks groups={groups} />
+      {user.must_change_password ? (
+        <p className="px-2 text-[13px] text-ink-2">Set your own password to unlock the menu.</p>
+      ) : (
+        <NavLinks groups={groups} />
+      )}
 
-      {/* User + log out */}
-      <div className="mt-auto flex items-center gap-2.5 border-t border-line px-2 pt-3.5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-sm font-bold text-brand">
-          {firstName.charAt(0)}
-        </span>
-        <span className="flex flex-1 flex-col">
-          <span className="text-sm font-semibold">{firstName}</span>
-          <span className="text-xs text-ink-3">{roleLabel}</span>
-        </span>
-        <form action={logout}>
-          <button type="submit" className="cursor-pointer py-2 text-[13px] text-link hover:underline">
-            Log out
-          </button>
-        </form>
+      {/* User + change password + log out */}
+      <div className="mt-auto flex flex-col gap-2 border-t border-line px-2 pt-3.5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-sm font-bold text-brand">
+            {firstName.charAt(0)}
+          </span>
+          <span className="flex flex-1 flex-col">
+            <span className="text-sm font-semibold">{firstName}</span>
+            <span className="text-xs text-ink-3">{roleLabel}</span>
+          </span>
+          <form action={logout}>
+            <button type="submit" className="cursor-pointer py-2 text-[13px] text-link hover:underline">
+              Log out
+            </button>
+          </form>
+        </div>
+        <Link href="/change-password" className="text-xs text-ink-3 hover:text-ink hover:underline">
+          Change password
+        </Link>
       </div>
     </nav>
   );

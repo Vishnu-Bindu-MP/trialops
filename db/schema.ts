@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, timestamp, boolean } from "drizzle-orm/pg-core";
 
 // 1. Trials: the medicine tests
 export const trials = pgTable("trials", {
@@ -60,6 +60,12 @@ export const users = pgTable("users", {
   // Lockout: counts wrong passwords, and blocks login until this time
   failedLogins: integer("failed_logins").notNull().default(0),
   lockedUntil: timestamp("locked_until"),
+  // Staff management: deactivated users can't log in (their history stays)
+  active: boolean("active").notNull().default(true),
+  // New users (and password resets) must choose their own password first
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
+  // "Log out everywhere": bumped on every password change/reset
+  sessionVersion: integer("session_version").notNull().default(0),
 });
 
 // 7. Tickets: support requests from users

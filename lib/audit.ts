@@ -4,8 +4,11 @@ export async function logAudit(entry: {
   userId: number;
   tableName: string;
   recordId: number;
-  // Allowed actions (login_failed and lockout added for the password login)
-  action: "create" | "update" | "delete" | "login_failed" | "lockout";
+  // Allowed actions
+  action:
+    | "create" | "update" | "delete"
+    | "login_failed" | "lockout"
+    | "deactivate" | "reactivate" | "password_reset" | "password_changed";
   oldValue?: string | null;
   newValue?: string | null;
 }) {

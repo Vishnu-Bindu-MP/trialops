@@ -25,7 +25,8 @@ async function main() {
       // 12 = "cost": how slow the hash is. Slow on purpose, so guessing is slow too.
       const hash = await bcrypt.hash(password, 12);
       const result = await pool.query(
-        `UPDATE users SET password_hash = $1, failed_logins = 0, locked_until = NULL WHERE email = $2`,
+         `UPDATE users SET password_hash = $1, failed_logins = 0, locked_until = NULL,
+         must_change_password = false, session_version = session_version + 1 WHERE email = $2`,
         [hash, account.email]
       );
       console.log(
