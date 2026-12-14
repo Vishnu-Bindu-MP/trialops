@@ -1,9 +1,16 @@
+import { Suspense } from "react";
 import LoginForm from "./LoginForm";
+import RedirectIfLoggedIn from "./RedirectIfLoggedIn";
 import { Pill } from "../ui";
 
 export default function LoginPage() {
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
+      {/* If someone is already logged in, send them to the dashboard */}
+      <Suspense fallback={null}>
+        <RedirectIfLoggedIn />
+      </Suspense>
+
       {/* Left: what TrialOps is */}
       <section className="flex flex-col justify-between gap-10 border-b border-line bg-card px-8 py-10 lg:border-r lg:border-b-0 lg:px-14 lg:py-14">
         <div className="flex items-center gap-2.5">
