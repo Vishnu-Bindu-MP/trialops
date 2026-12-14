@@ -1,52 +1,5 @@
-import { Suspense } from "react";
-import { pool } from "@/lib/db";
-import { loginAs } from "./actions";
-import { Pill, type Tone } from "../ui";
-
-// What each role can do, in plain words
-const ROLES: Record<string, { tone: Tone; text: string }> = {
-  admin: { tone: "info", text: "Sees everything. Manages tickets, approves AI fixes and views the audit log." },
-  coordinator: { tone: "good", text: "Works at one hospital. Adds patients and updates their status there only." },
-  viewer: { tone: "neutral", text: "Read-only access to all trial data, like a trial monitor or sponsor." },
-};
-
-async function UserChoices() {
-  // Same query as before
-  const users = await pool.query(`
-    SELECT u.id, u.name, u.role, s.hospital_name
-    FROM users u
-    LEFT JOIN sites s ON s.id = u.site_id
-    ORDER BY u.id
-  `);
-
-  return (
-    <div className="flex flex-col gap-3">
-      {users.rows.map((u) => {
-        const role = ROLES[u.role] ?? ROLES.viewer;
-        const firstName = String(u.name).split(" (")[0];
-        return (
-          <form key={u.id} action={loginAs}>
-            <input type="hidden" name="userId" value={u.id} />
-            <button className="group flex w-full cursor-pointer items-center gap-3 rounded-md border border-line bg-card px-4 py-3 text-left transition-shadow hover:shadow-md">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft font-bold text-brand">
-                {firstName.charAt(0)}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{firstName}</span>
-                  <Pill tone={role.tone}>{u.role}</Pill>
-                  {u.hospital_name && <span className="text-xs text-ink-3">{u.hospital_name}</span>}
-                </span>
-                <span className="text-[13px] text-ink-2">{role.text}</span>
-              </span>
-              <span className="text-ink-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span>
-            </button>
-          </form>
-        );
-      })}
-    </div>
-  );
-}
+import LoginForm from "./LoginForm";
+import { Pill } from "../ui";
 
 export default function LoginPage() {
   return (
@@ -86,15 +39,24 @@ export default function LoginPage() {
         </p>
       </section>
 
-      {/* Right: choose a demo user */}
-      <section className="flex flex-col justify-center gap-4 px-8 py-10 lg:px-14">
+      {/* Right: sign in */}
+      <section className="flex flex-col justify-center gap-5 px-8 py-10 lg:px-14">
         <div className="flex flex-col gap-1">
-          <h2 className="font-serif text-2xl font-semibold">Choose a demo user</h2>
-          <p className="text-sm text-ink-2">Each user sees the app differently. Try more than one.</p>
+          <h2 className="font-serif text-2xl font-semibold">Sign in</h2>
+          <p className="text-sm text-ink-2">Demo access is shared privately with interviewers.</p>
         </div>
-        <Suspense fallback={<p className="text-ink-2">Loading users...</p>}>
-          <UserChoices />
-        </Suspense>
+
+        <div className="max-w-sm">
+          <LoginForm />
+        </div>
+
+        <div className="flex max-w-sm flex-col gap-2 border-t border-line pt-4 text-[13px] text-ink-2">
+          <span className="font-semibold text-ink">Demo accounts by role</span>
+          <p className="flex flex-wrap items-center gap-2"><Pill tone="info">admin</Pill> sees everything, manages tickets, approves AI fixes</p>
+          <p className="flex flex-wrap items-center gap-2"><Pill tone="good">coordinator</Pill> works at one hospital only</p>
+          <p className="flex flex-wrap items-center gap-2"><Pill tone="neutral">viewer</Pill> read-only access to all data</p>
+          <p className="text-xs text-ink-3">Accounts lock for 15 minutes after 5 wrong passwords.</p>
+        </div>
       </section>
     </main>
   );

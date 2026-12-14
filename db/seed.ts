@@ -87,13 +87,13 @@ async function main() {
     { subjectId: insertedSubjects[60].id, description: "Shortness of breath", severity: "serious" },
   ]);
 
-  // 7. Users (one per role)
+  // 7. Users (one per role). Passwords are NOT set here: run `npm run db:passwords` after seeding.
   console.log("👤 Adding users...");
   const [admin, ravi, meera, viewer] = await db.insert(users).values([
-    { name: "Asha (Admin)", email: "admin@trialops.demo", role: "admin" },
-    { name: "Ravi (Coordinator)", email: "ravi@trialops.demo", role: "coordinator", siteId: insertedSites[0].id },
-    { name: "Meera (Coordinator)", email: "meera@trialops.demo", role: "coordinator", siteId: insertedSites[4].id },
-    { name: "Vikram (Viewer)", email: "viewer@trialops.demo", role: "viewer" },
+    { name: "Asha (Admin)", email: "asha123@trialops.demo", role: "admin" },
+    { name: "Ravi (Coordinator)", email: "ravi123@trialops.demo", role: "coordinator", siteId: insertedSites[0].id },
+    { name: "Meera (Coordinator)", email: "meera123@trialops.demo", role: "coordinator", siteId: insertedSites[4].id },
+    { name: "Vikram (Viewer)", email: "vikram123@trialops.demo", role: "viewer" },
   ]).returning();
 
   // 8. Tickets
@@ -106,6 +106,7 @@ async function main() {
   ]);
 
   console.log(`✅ Done! ${insertedSubjects.length} patients added.`);
+  console.log("🔑 Next: run `npm run db:passwords` so the demo users can log in.");
   await pool.end();
 }
 

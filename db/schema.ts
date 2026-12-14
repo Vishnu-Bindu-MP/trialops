@@ -55,6 +55,11 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   role: text("role").notNull(),
   siteId: integer("site_id").references(() => sites.id),
+  // Security: only a bcrypt HASH is stored, never the password itself
+  passwordHash: text("password_hash"),
+  // Lockout: counts wrong passwords, and blocks login until this time
+  failedLogins: integer("failed_logins").notNull().default(0),
+  lockedUntil: timestamp("locked_until"),
 });
 
 // 7. Tickets: support requests from users

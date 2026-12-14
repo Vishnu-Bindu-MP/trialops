@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { pool } from "@/lib/db";
+import { SESSION_COOKIE, readSessionValue } from "@/lib/session";
 
 export type CurrentUser = {
   id: number;
@@ -10,7 +12,13 @@ export type CurrentUser = {
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const cookieStore = await cookies();
-  const userId = Number(cookieStore.get("userId")?.value);
+
+  // Login checks are always for "this visitor, right now", never pre-built.
+  // (The session check below reads the current time to spot expired cookies.)
+  await connection();
+
+  // Only trust the cookie if its signature is valid and it hasn't expired
+  const userId = readSessionValue(cookieStore.get(SESSION_COOKIE)?.value);
   if (!userId) return null;
 
   const result = await pool.query(
