@@ -1,4 +1,5 @@
-// Shared look for all TrialOps pages: colours with meaning, pills, page heading
+// Shared look for all TrialOps pages: colours with meaning, pills, page heading, pager
+import Link from "next/link";
 
 export type Tone = "critical" | "warn" | "good" | "neutral" | "info";
 
@@ -42,5 +43,29 @@ export function PageHeader({ title, accent, subtitle, children }: {
       </div>
       {children}
     </header>
+  );
+}
+
+// "Showing 1–50 of 96 · ← Previous · Page 1 of 2 · Next →"
+export function Pager({ page, totalPages, total, pageSize, hrefFor }: {
+  page: number; totalPages: number; total: number; pageSize: number; hrefFor: (page: number) => string;
+}) {
+  if (total === 0) return null;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(total, page * pageSize);
+  const link = "rounded-md border border-line bg-card px-3 py-1.5 text-sm font-semibold text-link hover:border-ink-3";
+  const off = "rounded-md border border-line px-3 py-1.5 text-sm text-ink-3 opacity-50";
+
+  return (
+    <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 text-sm">
+      <span className="text-ink-3">Showing {from}–{to} of {total}</span>
+      {totalPages > 1 && (
+        <span className="ml-auto flex items-center gap-1.5">
+          {page > 1 ? <Link href={hrefFor(page - 1)} className={link}>← Previous</Link> : <span className={off}>← Previous</span>}
+          <span className="px-2 text-ink-2">Page {page} of {totalPages}</span>
+          {page < totalPages ? <Link href={hrefFor(page + 1)} className={link}>Next →</Link> : <span className={off}>Next →</span>}
+        </span>
+      )}
+    </nav>
   );
 }
