@@ -30,6 +30,17 @@ export async function addPatient(prev: FormState, formData: FormData): Promise<F
   }
   if (gender !== "M" && gender !== "F") return { error: "Please choose a gender." };
 
+  // Only trials that are recruiting (active) can take new patients
+  const trial = await pool.query(
+    `SELECT t.name, t.status FROM sites s JOIN trials t ON t.id = s.trial_id WHERE s.id = $1`,
+    [siteId]
+  );
+  if (!trial.rows[0]) return { error: "That hospital doesn't exist." };
+  if (trial.rows[0].status !== "active") {
+    const label = trial.rows[0].status === "on_hold" ? "on hold" : "completed";
+    return { error: `${trial.rows[0].name} is ${label}, so new patients can't be added.` };
+  }
+
   const next = await pool.query(`
     SELECT COALESCE(MAX(CAST(SUBSTRING(subject_code FROM 3) AS INTEGER)), 0) + 1 AS next
     FROM subjects

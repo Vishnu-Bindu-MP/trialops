@@ -14,9 +14,10 @@ const ICONS = {
   tickets: "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4zM13 5v14",
   assistant: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
   analytics: "M3 3v18h18M7 15l4-4 3 3 5-6",
+  users: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  trials: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3",
   audit: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5",
   activity: "M22 12h-4l-3 9L9 3l-3 9H2",
-  users: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
 };
 
 export default async function Sidebar() {
@@ -70,6 +71,7 @@ export default async function Sidebar() {
         title: "ADMIN",
         items: [
           { href: "/users", label: "Users", icon: ICONS.users },
+          { href: "/trials", label: "Trials & hospitals", icon: ICONS.trials },
           { href: "/audit", label: "Audit log", icon: ICONS.audit },
           { href: "/agents", label: "AI Activity", icon: ICONS.activity },
         ],
