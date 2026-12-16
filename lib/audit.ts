@@ -8,7 +8,8 @@ export async function logAudit(entry: {
   action:
     | "create" | "update" | "delete"
     | "login_failed" | "lockout"
-    | "deactivate" | "reactivate" | "password_reset" | "password_changed";
+    | "deactivate" | "reactivate" | "password_reset" | "password_changed"
+    | "export";
   oldValue?: string | null;
   newValue?: string | null;
 }) {

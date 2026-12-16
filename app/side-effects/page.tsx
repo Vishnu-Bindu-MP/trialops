@@ -45,7 +45,7 @@ async function SideEffectsContent({ searchParams }: { searchParams: Promise<{ se
   const [events, patients] = await Promise.all([
     pool.query(
       `SELECT ae.id, ae.description, ae.severity, ae.reported_on,
-              sub.subject_code, s.hospital_name
+              sub.id AS subject_id, sub.subject_code, s.hospital_name
        FROM adverse_events ae
        JOIN subjects sub ON sub.id = ae.subject_id
        JOIN sites s ON s.id = sub.site_id
@@ -79,7 +79,15 @@ async function SideEffectsContent({ searchParams }: { searchParams: Promise<{ se
         subtitle={`${all.length} reported · ${seriousCount} serious · ${
           isCoordinator ? `${all[0]?.hospital_name ?? "your hospital"} only` : "all hospitals"
         }`}
-      />
+      >
+        {/* A normal link (not <Link>) because it downloads a file */}
+        <a
+          href={`/side-effects/export${filter !== "all" ? `?severity=${filter}` : ""}`}
+          className="flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-card px-3 text-sm font-semibold text-ink hover:border-ink-3"
+        >
+          Export CSV ↓
+        </a>
+      </PageHeader>
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         {/* Left: tabs + table */}
@@ -132,7 +140,11 @@ async function SideEffectsContent({ searchParams }: { searchParams: Promise<{ se
                             day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata",
                           })}
                         </td>
-                        <td className="px-4 py-2.5 font-bold tabular-nums">{e.subject_code}</td>
+                        <td className="px-4 py-2.5">
+                          <Link href={`/patients/${e.subject_id}`} className="font-bold tabular-nums text-link hover:underline">
+                            {e.subject_code}
+                          </Link>
+                        </td>
                         <td className="px-4 py-2.5">{e.hospital_name}</td>
                         <td className="px-4 py-2.5">{e.description}</td>
                         <td className="px-4 py-2.5"><Pill tone={sev.tone}>{sev.icon} {e.severity}</Pill></td>
@@ -151,7 +163,7 @@ async function SideEffectsContent({ searchParams }: { searchParams: Promise<{ se
             <ReportSideEffectForm key={user.id} patients={patients.rows} />
           ) : (
             <p className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-card px-4 py-3 text-sm text-ink-2">
-              <Pill tone="neutral">View only</Pill> You can see side effects but can&apos;t report them.
+              <Pill tone="neutral">View only</Pill> You can see and export side effects but can&apos;t report them.
             </p>
           )}
 

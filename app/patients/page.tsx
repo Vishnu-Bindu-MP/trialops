@@ -125,13 +125,21 @@ async function PatientsContent({ searchParams }: { searchParams: Promise<{ filte
         title="Patients"
         accent="Subjects"
         subtitle={`${counts.all} patients · ${isCoordinator ? `${sites.rows[0]?.hospital_name} only` : "all hospitals"} · click a code to open the patient`}
-      />
+      >
+        {/* A normal link (not <Link>) because it downloads a file */}
+        <a
+          href={`/patients/export${filter !== "all" ? `?filter=${filter}` : ""}`}
+          className="flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-card px-3 text-sm font-semibold text-ink hover:border-ink-3"
+        >
+          Export CSV ↓
+        </a>
+      </PageHeader>
 
       {canEdit ? (
         <AddPatientForm sites={sites.rows} />
       ) : (
         <p className="flex items-center gap-2 rounded-md border border-line bg-card px-4 py-3 text-sm text-ink-2">
-          <Pill tone="neutral">View only</Pill> You can see patients but can&apos;t add or change them.
+          <Pill tone="neutral">View only</Pill> You can see and export patients but can&apos;t add or change them.
         </p>
       )}
 
