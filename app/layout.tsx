@@ -29,11 +29,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${publicSans.variable} ${playfair.variable} antialiased`}>
-        <div className="flex min-h-screen">
+        {/* Phone: top bar above the page. Laptop: sidebar beside the page. */}
+        <div className="flex min-h-screen flex-col lg:flex-row">
           <Suspense fallback={null}>
             <Sidebar />
           </Suspense>
-          <div className="min-w-0 flex-1">{children}</div>
+          {/* overflow-x-auto: a wide table scrolls sideways on phones
+              instead of shrinking the whole page */}
+          <div className="min-w-0 flex-1 overflow-x-auto">{children}</div>
         </div>
       </body>
     </html>

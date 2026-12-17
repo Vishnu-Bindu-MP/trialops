@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { logout } from "./login/actions";
 import NavLinks, { type NavGroup } from "./NavLinks";
+import SidebarFrame from "./SidebarFrame";
 
 // Icon shapes (simple line drawings)
 const ICONS = {
@@ -80,10 +81,7 @@ export default async function Sidebar() {
   }
 
   return (
-    <nav
-      aria-label="Main"
-      className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col gap-5 border-r border-line bg-card px-3 py-5"
-    >
+    <SidebarFrame>
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-2">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -124,6 +122,6 @@ export default async function Sidebar() {
           Change password
         </Link>
       </div>
-    </nav>
+    </SidebarFrame>
   );
 }
