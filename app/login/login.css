@@ -1,0 +1,40 @@
+/* Login page animations. Plain CSS, runs in the visitor's browser only. */
+
+/* The staff badge swings gently from its string */
+@keyframes trialops-sway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.2deg); }
+}
+.badge-hang {
+  transform-origin: top center;
+  animation: trialops-sway 6s ease-in-out infinite;
+}
+/* Hold still while someone is typing, signing in, or using the roster */
+.badge-hang:focus-within,
+.badge-hang.is-still {
+  animation-play-state: paused;
+}
+
+/* Heartbeat line drawing itself across the screen */
+@keyframes trialops-beat {
+  from { stroke-dashoffset: 2600; }
+  to { stroke-dashoffset: 0; }
+}
+.heartbeat-line {
+  stroke-dasharray: 2600;
+  animation: trialops-beat 4s linear infinite;
+}
+
+/* Hidden duty roster slides out */
+@keyframes trialops-slip {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0) rotate(-2deg); }
+}
+.roster-slip {
+  animation: trialops-slip 0.35s ease-out both;
+}
+
+/* People who turn on "reduce motion" on their computer get no movement */
+@media (prefers-reduced-motion: reduce) {
+  .badge-hang, .heartbeat-line, .roster-slip { animation: none; }
+}

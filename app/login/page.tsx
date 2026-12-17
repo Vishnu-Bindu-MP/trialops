@@ -1,69 +1,90 @@
 import { Suspense } from "react";
-import LoginForm from "./LoginForm";
+import { connection } from "next/server";
+import { pool } from "@/lib/db";
+import LoginForm, { type RosterPerson } from "./LoginForm";
 import RedirectIfLoggedIn from "./RedirectIfLoggedIn";
-import { Pill } from "../ui";
+import "./login.css";
+
+// Hidden duty roster for reviewers: everyone ACTIVE, name + email + role only.
+// Read fresh from the database on every visit, so it updates by itself.
+// Turned on/off with DEMO_ROSTER=on in .env.local / Vercel. Off = empty list.
+async function getRoster(): Promise<RosterPerson[]> {
+  if (process.env.DEMO_ROSTER !== "on") return [];
+  await connection();
+  const result = await pool.query(
+    "SELECT name, email, role FROM users WHERE active = true AND password_hash IS NOT NULL ORDER BY id"
+  );
+  return result.rows.map((row) => ({
+    name: String(row.name),
+    email: String(row.email),
+    role: String(row.role),
+  }));
+}
+
+async function BadgeWithRoster() {
+  const roster = await getRoster();
+  return <LoginForm roster={roster} />;
+}
+
+const playfair = { fontFamily: "var(--font-playfair)" };
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-screen lg:grid-cols-2">
-      {/* If someone is already logged in, send them to the dashboard */}
-      <Suspense fallback={null}>
+    <main
+      className="relative flex min-h-screen flex-col overflow-hidden bg-[#f3eee6] text-ink lg:flex-row"
+      style={{
+        backgroundImage:
+          "radial-gradient(800px 520px at 90% 0%, #f6d9c6 0%, rgba(246,217,198,0) 70%), radial-gradient(760px 560px at 5% 100%, #d4dfcf 0%, rgba(212,223,207,0) 70%)",
+      }}
+    >
+      {/* Logged-in users go straight to the dashboard */}
+      <Suspense>
         <RedirectIfLoggedIn />
       </Suspense>
 
       {/* Left: what TrialOps is */}
-      <section className="flex flex-col justify-between gap-10 border-b border-line bg-card px-8 py-10 lg:border-r lg:border-b-0 lg:px-14 lg:py-14">
-        <div className="flex items-center gap-2.5">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <section className="flex min-w-0 flex-1 flex-col justify-between gap-8 px-6 py-10 lg:py-11 lg:pl-16 lg:pr-6">
+        <div className="flex items-center gap-3">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1f2328" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h6" />
             <path d="M14 3v6l2.2 4" />
-            <path d="M18 15v6M15 18h6" className="text-brand" stroke="currentColor" />
+            <path d="M18 15v6M15 18h6" stroke="#9a3f1c" />
           </svg>
           <span className="flex flex-col">
-            <span className="text-lg font-bold">TrialOps</span>
-            <span className="text-xs text-ink-3">Clinical Trial Management</span>
+            <span className="text-[21px] font-bold">TrialOps</span>
+            <span className="text-[13px] text-[#6b6256]">Clinical Trial Management</span>
           </span>
         </div>
 
-        <div className="flex max-w-lg flex-col gap-5">
-          <h1 className="font-serif text-[40px] font-semibold leading-tight">
-            Run clinical trials with <span className="italic text-brand">clear eyes.</span>
+        <div className="flex max-w-[540px] flex-col gap-[22px]">
+          <span className="font-mono text-[13.5px] tracking-[0.12em] text-[#6b6256]">STAFF ENTRANCE</span>
+          <h1 className="m-0 text-5xl font-semibold leading-[1.02] lg:text-[66px]" style={playfair}>
+            Who&rsquo;s on shift <span className="italic text-[#9a3f1c]">today?</span>
           </h1>
-          <p className="text-ink-2">
-            A mini clinical trial management system: hospitals, patients, visits, side effects,
-            support tickets with SLAs, a full audit trail, and three AI agents.
+          <p className="m-0 text-lg leading-relaxed text-[#4f473d]">
+            TrialOps manages clinical trials across hospitals: patients, visits, side effects, support tickets
+            and a full audit trail, with AI agents that need human approval before changing anything.
           </p>
-          <ul className="flex flex-col gap-2 text-sm text-ink-2">
-            <li>✓ Role-based access: admin, coordinator, viewer</li>
-            <li>✓ Every change recorded in an audit log</li>
-            <li>✓ AI agents that answer from real data and need human approval to change it</li>
-          </ul>
+          <div className="flex flex-col gap-2 font-mono text-sm text-[#4f473d]">
+            <span>→ role-based access for admins, coordinators and viewers</span>
+            <span>→ every change audited: who, what, when</span>
+            <span>→ passwords hashed, sessions signed, accounts lock after 5 tries</span>
+          </div>
         </div>
 
-        <p className="text-xs text-ink-3">
-          Built by Vishnu MP · Demo only: all hospitals and patients are fictional.
+        <p className="m-0 text-[13px] text-[#6b6256]">
+          Built by Vishnu MP · All hospitals and patients are fictional.
         </p>
       </section>
 
-      {/* Right: sign in */}
-      <section className="flex flex-col justify-center gap-5 px-8 py-10 lg:px-14">
-        <div className="flex flex-col gap-1">
-          <h2 className="font-serif text-2xl font-semibold">Sign in</h2>
-          <p className="text-sm text-ink-2">Demo access is shared privately with interviewers.</p>
-        </div>
-
-        <div className="max-w-sm">
-          <LoginForm />
-        </div>
-
-        <div className="flex max-w-sm flex-col gap-2 border-t border-line pt-4 text-[13px] text-ink-2">
-          <span className="font-semibold text-ink">Demo accounts by role</span>
-          <p className="flex flex-wrap items-center gap-2"><Pill tone="info">admin</Pill> sees everything, manages tickets, approves AI fixes</p>
-          <p className="flex flex-wrap items-center gap-2"><Pill tone="good">coordinator</Pill> works at one hospital only</p>
-          <p className="flex flex-wrap items-center gap-2"><Pill tone="neutral">viewer</Pill> read-only access to all data</p>
-          <p className="text-xs text-ink-3">Accounts lock for 15 minutes after 5 wrong passwords.</p>
-        </div>
+      {/* Right: the hanging staff badge */}
+      <section className="flex min-w-0 flex-1 flex-col items-center px-6 pb-10 lg:pl-6 lg:pr-14">
+        <Suspense fallback={<LoginForm roster={[]} />}>
+          <BadgeWithRoster />
+        </Suspense>
+        <p className="mt-[22px] text-center text-[13.5px] text-[#6b6256]">
+          Demo access is shared privately with interviewers.
+        </p>
       </section>
     </main>
   );
