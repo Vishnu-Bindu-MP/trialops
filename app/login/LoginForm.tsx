@@ -162,7 +162,7 @@ export default function LoginForm({ roster }: { roster: RosterPerson[] }) {
                       type="button"
                       onClick={() => pick(person)}
                       title={r.label}
-                      className="flex cursor-pointer items-center gap-2 rounded-full border border-[#e6ddd0] bg-white py-1.5 pl-1.5 pr-2.5 text-left text-[13.5px] font-semibold text-ink hover:bg-[#f6ebe4]"
+                      className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-[#e6ddd0] bg-white py-1.5 pl-1.5 pr-2.5 text-left text-[13.5px] font-semibold text-ink hover:bg-[#f6ebe4]"
                     >
                       <span
                         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
@@ -197,15 +197,17 @@ export default function LoginForm({ roster }: { roster: RosterPerson[] }) {
           </div>
 
           <div className="flex items-center gap-[18px] px-[34px] pb-2 pt-[22px]">
-            {/* The "?" (double-tap for the roster). After picking: the role symbol. */}
+            {/* The "?" (double-tap for the roster). After picking: the role symbol.
+                touch-manipulation: stops the phone's "double-tap to zoom" from eating the second tap */}
             <span
               onClick={onAvatarTap}
-              className={`flex h-20 w-20 shrink-0 select-none items-center justify-center rounded-full text-4xl ${
+              className={`flex h-20 w-20 shrink-0 touch-manipulation select-none items-center justify-center rounded-full text-4xl ${
                 picked ? "" : "border-2 border-dashed border-[#d6ccbd] bg-[#f1ece4] text-[#b3a998]"
               }`}
               style={{
                 fontFamily: "var(--font-playfair)",
                 fontWeight: 600,
+                WebkitTapHighlightColor: "transparent",
                 ...(pickedRole ? { background: pickedRole.soft, color: pickedRole.colour } : {}),
               }}
             >
