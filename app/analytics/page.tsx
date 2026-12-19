@@ -55,7 +55,8 @@ async function AnalyticsContent() {
           Click <strong>Show SQL used</strong> under any answer to check exactly what it ran.
         </p>
 
-        <div className="flex flex-col gap-1.5">
+        {/* items-start: the pill keeps its own size instead of stretching full width */}
+        <div className="flex flex-col items-start gap-1.5">
           <Pill tone="neutral">– Won&apos;t do</Pill>
           <ul className="ml-4 list-disc text-ink-2">
             <li>Change or delete data</li>

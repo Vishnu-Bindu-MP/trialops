@@ -4,6 +4,12 @@ import { getCurrentUser } from "@/lib/auth";
 import { PageHeader, Pill } from "../ui";
 export const metadata = { title: "Audit log" };
 
+// Exports (and other "whole table" actions) are saved with record_id 0.
+// Show "—" for those instead of a confusing "#0".
+function recordLabel(table: string, id: number | null) {
+  return id && Number(id) > 0 ? `${table} #${id}` : `${table} · —`;
+}
+
 async function AuditContent() {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") {
@@ -14,7 +20,6 @@ async function AuditContent() {
     );
   }
 
-  // Same query as before
   const logs = await pool.query(`
     SELECT a.id, a.changed_at, u.name AS user_name, a.action,
            a.table_name, a.record_id, a.old_value, a.new_value
@@ -62,7 +67,7 @@ async function AuditContent() {
                         {byAi && <Pill tone="info">AI</Pill>}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{r.table_name} #{r.record_id}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{recordLabel(r.table_name, r.record_id)}</td>
                     <td className="px-4 py-2.5 text-ink-3">{r.old_value ?? "—"}</td>
                     <td className="px-4 py-2.5">{r.new_value ?? "—"}</td>
                   </tr>
