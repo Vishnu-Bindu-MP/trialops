@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+export const metadata = { title: "Dashboard" };
 
 // ---------- Colour = meaning (names come from globals.css) ----------
 type Tone = "critical" | "warn" | "good" | "neutral" | "info";

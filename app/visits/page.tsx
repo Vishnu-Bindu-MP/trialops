@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import ScheduleVisitForm from "./ScheduleVisitForm";
 import { updateVisitStatus } from "./actions";
 import { PageHeader, Pill, Pager, type Tone } from "../ui";
+export const metadata = { title: "Visits" };
 
 const PAGE_SIZE = 50;
 

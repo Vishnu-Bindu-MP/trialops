@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import AddPatientForm from "./AddPatientForm";
 import { updatePatientStatus } from "./actions";
 import { PageHeader, Pill, Pager, type Tone } from "../ui";
+export const metadata = { title: "Patients" };
 
 const PAGE_SIZE = 50;
 

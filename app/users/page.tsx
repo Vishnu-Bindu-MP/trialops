@@ -6,6 +6,7 @@ import ResetPasswordButton from "./ResetPasswordButton";
 import EditUserButton from "./EditUserButton";
 import { setUserActive } from "./actions";
 import { PageHeader, Pill, type Tone } from "../ui";
+export const metadata = { title: "Users" };
 
 const ROLE_TONE: Record<string, Tone> = { admin: "info", coordinator: "good", viewer: "neutral" };
 const ORG_DOMAIN = "@trialops.demo"; // everyone's email should end with this

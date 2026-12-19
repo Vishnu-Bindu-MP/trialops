@@ -19,7 +19,8 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "TrialOps",
+  // Each page sets its own name, e.g. "Patients" -> tab shows "Patients · TrialOps"
+  title: { default: "TrialOps", template: "%s · TrialOps" },
   description: "Clinical Trial Management System with AI Agents",
 };
 

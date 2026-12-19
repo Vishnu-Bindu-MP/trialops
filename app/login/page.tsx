@@ -4,6 +4,7 @@ import { pool } from "@/lib/db";
 import LoginForm, { type RosterPerson } from "./LoginForm";
 import RedirectIfLoggedIn from "./RedirectIfLoggedIn";
 import "./login.css";
+export const metadata = { title: "Sign in" };
 
 // Hidden duty roster for reviewers: everyone ACTIVE, name + email + role only.
 // Read fresh from the database on every visit, so it updates by itself.

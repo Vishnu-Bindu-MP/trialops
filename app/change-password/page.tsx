@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import ChangePasswordForm from "./ChangePasswordForm";
 import { PageHeader } from "../ui";
+export const metadata = { title: "Change password" };
 
 async function ChangePasswordContent() {
   // allowPasswordChange: this is the one page a "must change" user may open

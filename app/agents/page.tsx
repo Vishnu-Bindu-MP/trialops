@@ -3,6 +3,7 @@ import Link from "next/link";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { PageHeader, Pill, TONE, type Tone } from "../ui";
+export const metadata = { title: "AI Activity" };
 
 const DAILY_LIMIT = 15;
 const AGENTS = ["assistant", "analytics", "support"];

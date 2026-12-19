@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import ChatBox from "./ChatBox";
 import { PageHeader, Pill } from "../ui";
+export const metadata = { title: "AI Assistant" };
 
 async function AssistantContent() {
   const user = await getCurrentUser();

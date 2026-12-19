@@ -3,6 +3,7 @@ import Link from "next/link";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { PageHeader, Pill, type Tone } from "../../ui";
+export const metadata = { title: "Patient details" };
 
 const STATUS: Record<string, { tone: Tone; icon: string }> = {
   enrolled: { tone: "good", icon: "✓" },

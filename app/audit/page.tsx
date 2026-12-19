@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { PageHeader, Pill } from "../ui";
+export const metadata = { title: "Audit log" };
 
 async function AuditContent() {
   const user = await getCurrentUser();

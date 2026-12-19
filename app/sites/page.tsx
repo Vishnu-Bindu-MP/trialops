@@ -3,6 +3,7 @@ import Link from "next/link";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { PageHeader, Pill, TONE, siteStatus, type Tone } from "../ui";
+export const metadata = { title: "Sites" };
 
 // What one row on this page contains (so TypeScript knows every field's type)
 type SiteRow = {

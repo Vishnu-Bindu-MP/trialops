@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import TrialForm from "./TrialForm";
 import SiteForm from "./SiteForm";
 import { PageHeader, Pill, type Tone } from "../ui";
+export const metadata = { title: "Trials & hospitals" };
 
 const TRIAL_STATUS: Record<string, { tone: Tone; text: string }> = {
   active: { tone: "good", text: "✓ Active · recruiting" },

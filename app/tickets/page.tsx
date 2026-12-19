@@ -7,6 +7,7 @@ import SubmitButton from "./SubmitButton";
 import { updateTicket } from "./actions";
 import { diagnoseTicket, applyAiFix, dismissAiFix, type FixProposal } from "./aiActions";
 import { PageHeader, Pill, TONE, type Tone } from "../ui";
+export const metadata = { title: "Tickets" };
 
 // Priority: red only for P1, amber for P2, calm for P3/P4
 const PRIORITY: Record<string, { tone: Tone; label: string }> = {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import AnalyticsChat from "./AnalyticsChat";
 import { PageHeader, Pill } from "../ui";
+export const metadata = { title: "Analytics Agent" };
 
 async function AnalyticsContent() {
   const user = await getCurrentUser();
