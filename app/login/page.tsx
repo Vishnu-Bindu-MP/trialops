@@ -29,6 +29,9 @@ async function BadgeWithRoster() {
 
 const playfair = { fontFamily: "var(--font-playfair)" };
 
+// Phone order:  logo → heading → BADGE → description → footer  (login is near the top)
+// Laptop:       left column (logo, heading, description, footer) | right column (badge)
+// "max-lg:contents" lets the left column's parts be re-ordered on phones.
 export default function LoginPage() {
   return (
     <main
@@ -43,9 +46,10 @@ export default function LoginPage() {
         <RedirectIfLoggedIn />
       </Suspense>
 
-      {/* Left: what TrialOps is */}
-      <section className="flex min-w-0 flex-1 flex-col justify-between gap-8 px-6 py-10 lg:py-11 lg:pl-16 lg:pr-6">
-        <div className="flex items-center gap-3">
+      {/* Left column (laptop) */}
+      <section className="max-lg:contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:justify-between lg:gap-8 lg:py-11 lg:pl-16 lg:pr-6">
+        {/* Logo */}
+        <div className="order-1 flex items-center gap-3 px-6 pt-6 lg:order-none lg:p-0">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1f2328" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h6" />
             <path d="M14 3v6l2.2 4" />
@@ -57,29 +61,37 @@ export default function LoginPage() {
           </span>
         </div>
 
-        <div className="flex max-w-[540px] flex-col gap-[22px]">
-          <span className="font-mono text-[13.5px] tracking-[0.12em] text-[#6b6256]">STAFF ENTRANCE</span>
-          <h1 className="m-0 text-5xl font-semibold leading-[1.02] lg:text-[66px]" style={playfair}>
-            Who&rsquo;s on shift <span className="italic text-[#9a3f1c]">today?</span>
-          </h1>
-          <p className="m-0 text-lg leading-relaxed text-[#4f473d]">
-            TrialOps manages clinical trials across hospitals: patients, visits, side effects, support tickets
-            and a full audit trail, with AI agents that need human approval before changing anything.
-          </p>
-          <div className="flex flex-col gap-2 font-mono text-sm text-[#4f473d]">
-            <span>→ role-based access for admins, coordinators and viewers</span>
-            <span>→ every change audited: who, what, when</span>
-            <span>→ passwords hashed, sessions signed, accounts lock after 5 tries</span>
+        <div className="max-lg:contents lg:flex lg:max-w-[540px] lg:flex-col lg:gap-[22px]">
+          {/* Heading */}
+          <div className="order-2 flex flex-col gap-2 px-6 pt-5 lg:order-none lg:gap-[22px] lg:p-0">
+            <span className="font-mono text-[13.5px] tracking-[0.12em] text-[#6b6256]">STAFF ENTRANCE</span>
+            <h1 className="m-0 text-[40px] font-semibold leading-[1.04] lg:text-[66px] lg:leading-[1.02]" style={playfair}>
+              Who&rsquo;s on shift <span className="italic text-[#9a3f1c]">today?</span>
+            </h1>
+          </div>
+
+          {/* Description (below the badge on phones) */}
+          <div className="order-4 flex flex-col gap-4 px-6 pt-8 lg:order-none lg:gap-[22px] lg:p-0">
+            <p className="m-0 text-base leading-relaxed text-[#4f473d] lg:text-lg">
+              TrialOps manages clinical trials across hospitals: patients, visits, side effects, support tickets
+              and a full audit trail, with AI agents that need human approval before changing anything.
+            </p>
+            <div className="flex flex-col gap-2 font-mono text-[13px] text-[#4f473d] lg:text-sm">
+              <span>→ role-based access for admins, coordinators and viewers</span>
+              <span>→ every change audited: who, what, when</span>
+              <span>→ passwords hashed, sessions signed, accounts lock after 5 tries</span>
+            </div>
           </div>
         </div>
 
-        <p className="m-0 text-[13px] text-[#6b6256]">
+        {/* Footer (extra space below on phones for the heartbeat line) */}
+        <p className="order-5 m-0 px-6 pb-28 pt-6 text-[13px] text-[#6b6256] lg:order-none lg:p-0">
           Built by Vishnu MP · All hospitals and patients are fictional.
         </p>
       </section>
 
-      {/* Right: the hanging staff badge */}
-      <section className="flex min-w-0 flex-1 flex-col items-center px-6 pb-10 lg:pl-6 lg:pr-14">
+      {/* Right column (laptop) / right after the heading (phone): the hanging staff badge */}
+      <section className="order-3 flex min-w-0 flex-col items-center px-4 lg:order-none lg:flex-1 lg:pb-10 lg:pl-6 lg:pr-14">
         <Suspense fallback={<LoginForm roster={[]} />}>
           <BadgeWithRoster />
         </Suspense>

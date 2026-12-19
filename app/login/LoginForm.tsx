@@ -116,7 +116,7 @@ export default function LoginForm({ roster }: { roster: RosterPerson[] }) {
         aria-hidden="true"
         viewBox="0 0 1280 200"
         preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 bottom-16 h-28 w-full"
+        className="pointer-events-none absolute inset-x-0 bottom-4 h-20 w-full lg:bottom-16 lg:h-28"
       >
         <path d={HEARTBEAT} fill="none" stroke="#e2d3c1" strokeWidth="3" />
         <path
@@ -137,7 +137,8 @@ export default function LoginForm({ roster }: { roster: RosterPerson[] }) {
           rosterOpen || pending ? "is-still" : ""
         }`}
       >
-        <div aria-hidden="true" className="h-[70px] w-1 bg-gradient-to-b from-[#9a8f80] to-[#b9ac99]" />
+        {/* Shorter string on phones, so the form sits higher */}
+        <div aria-hidden="true" className="h-8 w-1 bg-gradient-to-b from-[#9a8f80] to-[#b9ac99] lg:h-[70px]" />
         <div aria-hidden="true" className="-mt-0.5 h-4 w-[54px] rounded-[5px] bg-[#cfc6b8]" />
 
         <div
@@ -145,9 +146,51 @@ export default function LoginForm({ roster }: { roster: RosterPerson[] }) {
             denied ? "border-[#c8322b]" : "border-[#e6ddd0]"
           }`}
         >
-          {/* Hidden duty roster: names with role symbols, fills the email when tapped */}
+          <span aria-hidden="true" className="mx-auto mt-3.5 block h-2.5 w-14 rounded-[5px] bg-[#e4ddd2]" />
+          <div
+            className={`mt-3.5 py-[11px] text-center font-mono text-sm font-semibold tracking-[0.16em] text-white transition-colors ${bandColour}`}
+          >
+            {bandText}
+          </div>
+
+          <div className="flex items-center gap-[18px] px-6 pb-2 pt-[22px] lg:px-[34px]">
+            {/* The "?" (double-tap for the roster). After picking: the role symbol.
+                touch-manipulation: stops the phone's "double-tap to zoom" from eating the second tap */}
+            <span
+              onClick={onAvatarTap}
+              className={`flex h-20 w-20 shrink-0 touch-manipulation select-none items-center justify-center rounded-full text-4xl ${
+                picked ? "" : "border-2 border-dashed border-[#d6ccbd] bg-[#f1ece4] text-[#b3a998]"
+              }`}
+              style={{
+                fontFamily: "var(--font-playfair)",
+                fontWeight: 600,
+                WebkitTapHighlightColor: "transparent",
+                ...(pickedRole ? { background: pickedRole.soft, color: pickedRole.colour } : {}),
+              }}
+            >
+              {picked ? <RoleIcon role={picked.role} size={36} /> : "?"}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-[28px] font-semibold leading-tight lg:text-[32px]" style={{ fontFamily: "var(--font-playfair)" }}>
+                {picked ? picked.name : "Your badge"}
+              </span>
+              <span className="text-[15px] text-[#6b6256]">
+                {pickedRole ? (
+                  <span className="font-semibold" style={{ color: pickedRole.colour }}>
+                    {pickedRole.label}
+                  </span>
+                ) : (
+                  "Sign in with your work email"
+                )}
+              </span>
+            </span>
+          </div>
+
+          {/* Hidden duty roster.
+              Phone: opens INSIDE the badge (between name and email) and pushes the form down.
+              Laptop: slides out to the left of the badge. */}
           {rosterOpen && roster.length > 0 && (
-            <div className="roster-slip absolute top-24 z-10 w-[260px] rounded-xl border border-[#e6ddd0] bg-[#fffdf9] shadow-[0_22px_50px_rgba(60,40,20,0.22)] max-lg:left-1/2 max-lg:-ml-[130px] lg:right-[calc(100%+24px)]">
+            <div className="roster-slip relative z-10 mx-6 mt-3 rounded-xl border border-[#e6ddd0] bg-[#fffdf9] shadow-[0_12px_30px_rgba(60,40,20,0.18)] lg:absolute lg:right-[calc(100%+24px)] lg:top-24 lg:mx-0 lg:mt-0 lg:w-[260px] lg:shadow-[0_22px_50px_rgba(60,40,20,0.22)]">
               <span aria-hidden="true" className="absolute -top-2 left-1/2 h-4 w-16 -translate-x-1/2 rounded-[5px] bg-[#9a8f80]" />
               <div className="border-b-2 border-[#1f2328] px-4 pb-2 pt-3.5 font-mono text-[11.5px] font-semibold tracking-[0.12em] text-[#6b6256]">
                 DUTY ROSTER
@@ -162,7 +205,7 @@ export default function LoginForm({ roster }: { roster: RosterPerson[] }) {
                       type="button"
                       onClick={() => pick(person)}
                       title={r.label}
-                      className="flex cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-[#e6ddd0] bg-white py-1.5 pl-1.5 pr-2.5 text-left text-[13.5px] font-semibold text-ink hover:bg-[#f6ebe4]"
+                      className="flex min-h-10 cursor-pointer touch-manipulation items-center gap-2 rounded-full border border-[#e6ddd0] bg-white py-1.5 pl-1.5 pr-2.5 text-left text-[13.5px] font-semibold text-ink hover:bg-[#f6ebe4]"
                     >
                       <span
                         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
@@ -189,47 +232,7 @@ export default function LoginForm({ roster }: { roster: RosterPerson[] }) {
             </div>
           )}
 
-          <span aria-hidden="true" className="mx-auto mt-3.5 block h-2.5 w-14 rounded-[5px] bg-[#e4ddd2]" />
-          <div
-            className={`mt-3.5 py-[11px] text-center font-mono text-sm font-semibold tracking-[0.16em] text-white transition-colors ${bandColour}`}
-          >
-            {bandText}
-          </div>
-
-          <div className="flex items-center gap-[18px] px-[34px] pb-2 pt-[22px]">
-            {/* The "?" (double-tap for the roster). After picking: the role symbol.
-                touch-manipulation: stops the phone's "double-tap to zoom" from eating the second tap */}
-            <span
-              onClick={onAvatarTap}
-              className={`flex h-20 w-20 shrink-0 touch-manipulation select-none items-center justify-center rounded-full text-4xl ${
-                picked ? "" : "border-2 border-dashed border-[#d6ccbd] bg-[#f1ece4] text-[#b3a998]"
-              }`}
-              style={{
-                fontFamily: "var(--font-playfair)",
-                fontWeight: 600,
-                WebkitTapHighlightColor: "transparent",
-                ...(pickedRole ? { background: pickedRole.soft, color: pickedRole.colour } : {}),
-              }}
-            >
-              {picked ? <RoleIcon role={picked.role} size={36} /> : "?"}
-            </span>
-            <span className="flex flex-col gap-0.5">
-              <span className="text-[32px] font-semibold leading-tight" style={{ fontFamily: "var(--font-playfair)" }}>
-                {picked ? picked.name : "Your badge"}
-              </span>
-              <span className="text-[15px] text-[#6b6256]">
-                {pickedRole ? (
-                  <span className="font-semibold" style={{ color: pickedRole.colour }}>
-                    {pickedRole.label}
-                  </span>
-                ) : (
-                  "Sign in with your work email"
-                )}
-              </span>
-            </span>
-          </div>
-
-          <form action={formAction} className="flex flex-col gap-3.5 px-[34px] pt-3">
+          <form action={formAction} className="flex flex-col gap-3.5 px-6 pt-3 lg:px-[34px]">
             <label className={labelClass}>
               WORK EMAIL
               <input
@@ -293,7 +296,7 @@ export default function LoginForm({ roster }: { roster: RosterPerson[] }) {
           {/* Decorative barcode */}
           <span
             aria-hidden="true"
-            className="mx-[34px] mb-[22px] mt-[18px] block h-[26px]"
+            className="mx-6 mb-[22px] mt-[18px] block h-[26px] lg:mx-[34px]"
             style={{
               background:
                 "repeating-linear-gradient(90deg, #1f2328 0 2px, transparent 2px 4px, #1f2328 4px 5px, transparent 5px 8px, #1f2328 8px 11px, transparent 11px 12px)",
