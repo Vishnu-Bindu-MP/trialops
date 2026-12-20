@@ -1,16 +1,13 @@
 "use server";
 
-import { generateText, tool, isStepCount } from "ai";
-import { google } from "@ai-sdk/google";
+import { tool, isStepCount } from "ai";
 import { z } from "zod";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { runReadOnlySql } from "@/lib/readOnlySql";
+import { generateTextSafely } from "@/lib/ai";
 
 export type AnalyticsResult = { answer?: string; queries?: string[]; error?: string };
-
-// Agents use the smarter model
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
 
 const SYSTEM_PROMPT = `You are the TrialOps Analytics Agent. You answer questions about a
 demo clinical trial database by writing PostgreSQL SELECT queries and running them
@@ -67,9 +64,8 @@ export async function askAnalytics(question: string): Promise<AnalyticsResult> {
   const queries: string[] = [];
 
   try {
-    const { text } = await generateText({
-      model: google(MODEL),
-      maxRetries: 1,
+    // Time-limited (45 s per try), with a backup model if Gemini is busy (fix for D-15)
+    const { text } = await generateTextSafely({
       system: SYSTEM_PROMPT,
       prompt: q,
       tools: {
@@ -103,6 +99,6 @@ export async function askAnalytics(question: string): Promise<AnalyticsResult> {
     return { answer, queries };
   } catch (err) {
     console.error("Analytics agent error:", err);
-    return { error: "The AI service isn't available right now. Please try again in a minute." };
+    return { error: "The AI service is busy right now. Please try again in a minute." };
   }
 }

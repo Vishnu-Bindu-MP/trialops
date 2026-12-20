@@ -1,16 +1,13 @@
 "use server";
 
-import { generateText, tool, isStepCount } from "ai";
-import { google } from "@ai-sdk/google";
+import { tool, isStepCount } from "ai";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { runReadOnlySql } from "@/lib/readOnlySql";
-
-// Agents use the smarter model
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-flash-latest";
+import { generateTextSafely } from "@/lib/ai";
 
 export type FixProposal = {
   diagnosis: string;
@@ -86,9 +83,8 @@ Raised by: user id ${ticket.user_id}, name "${ticket.user_name}", role ${ticket.
 site_id ${ticket.user_site_id ?? "NULL (no hospital assigned)"}`;
 
   try {
-    const { text } = await generateText({
-      model: google(MODEL),
-      maxRetries: 1,
+    // Time-limited, with a backup model if Gemini is busy (fix for D-15)
+    const { text } = await generateTextSafely({
       system: SYSTEM_PROMPT,
       prompt,
       tools: {

@@ -1,14 +1,14 @@
 "use server";
 
-import { generateText } from "ai";
-import { google } from "@ai-sdk/google";
 import { pool } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { generateTextSafely, PRIMARY_MODEL } from "@/lib/ai";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
-// Simple Q&A uses the lighter model (its own free quota)
-const MODEL = process.env.ASSISTANT_MODEL ?? "gemini-flash-lite-latest";
+// Simple Q&A uses the lighter model first (its own free quota),
+// and the smarter model only as a backup if the light one is busy.
+const ASSISTANT_MODEL = process.env.ASSISTANT_MODEL ?? "gemini-flash-lite-latest";
 
 const SYSTEM_PROMPT = `You are the TrialOps Assistant, a friendly guide inside a demo
 clinical trial management app. Answer questions about how the app works and explain
@@ -77,14 +77,16 @@ export async function askAssistant(
   }
 
   try {
-    // 4. Ask Gemini (with the last few messages so it remembers the conversation)
-    const { text } = await generateText({
-      model: google(MODEL),
-      maxRetries: 1,
-      temperature: 0.3,
-      system: SYSTEM_PROMPT,
-      messages: [...history.slice(-6), { role: "user", content: q }],
-    });
+    // 4. Ask Gemini (with the last few messages so it remembers the conversation).
+    //    Time-limited (20 s per try), backup model if busy (fix for D-15).
+    const { text } = await generateTextSafely(
+      {
+        temperature: 0.3,
+        system: SYSTEM_PROMPT,
+        messages: [...history.slice(-6), { role: "user", content: q }],
+      },
+      { models: [ASSISTANT_MODEL, PRIMARY_MODEL], timeoutMs: 20_000 }
+    );
 
     // 5. Remove leftover Markdown stars, just in case
     const cleanText = text.replace(/\*\*(.*?)\*\*/g, "$1").replace(/\*(.*?)\*/g, "$1").trim();
@@ -98,6 +100,6 @@ export async function askAssistant(
     return { answer: cleanText };
   } catch (err) {
     console.error("AI error:", err);
-    return { error: "The AI service isn't available right now. Please try again in a minute." };
+    return { error: "The AI service is busy right now. Please try again in a minute." };
   }
 }
